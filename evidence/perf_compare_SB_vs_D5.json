@@ -1,0 +1,7 @@
+{
+  "method": "Chromium headless (bundled Playwright build) + ANGLE/SwiftShader, 390x844 CSS px, DPR 1, seed 391, sound on, 20s settle then a 3s steady window of requestAnimationFrame deltas. Software rendering only; not device FPS.",
+  "date": "2026-12-14",
+  "D5": {"fps": 60.0, "medianMs": 16.7, "p95Ms": 16.8, "qualityScale": 0.55, "resolution": [215, 464], "bgm": false},
+  "STRESS_BLAST": {"fps": 60.0, "medianMs": 16.7, "p95Ms": 16.8, "qualityScale": 0.67, "resolution": [261, 565], "bgm": true},
+  "note": "Same render path in both (cached hand bake, 3 passes, 20MiB textures). STRESS BLAST keeps 60fps at a higher adaptive resolution than D5. An earlier build read app.clientWidth inside the frame loop: that forced a layout pass and cost about 10ms per frame (38.5fps at the 0.55 floor); it now compares window.innerWidth instead."
+}

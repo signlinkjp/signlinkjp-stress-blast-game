@@ -7,3 +7,4 @@ native/ios/StressBlast.xcodeproj/
 native/ios/build/
 *.ipa
 *.xcarchive
+.venv/

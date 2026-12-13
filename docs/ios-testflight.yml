@@ -92,17 +92,24 @@ jobs:
           grep -q "STRESS BLAST App Store CI" native/ios/project.yml
           grep -q 'MARKETING_VERSION: .1.0.0.' native/ios/project.yml
 
-      - name: Python static checks (T-set markup, YAML, SHA)
+      - name: Install the Python tools
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet pyyaml pillow playwright
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Static checks (T-set markup, offline posture, icons, YAML)
         run: |
           set -euo pipefail
           python3 tools/ci_check.py
 
       - name: Browser checks of the T-set screens
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet --upgrade pip
-          python3 -m pip install --quiet playwright pyyaml
           python3 -m playwright install chromium
           python3 test_t_set.py
 

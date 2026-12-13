@@ -21,8 +21,9 @@
 | `test_D5_regression.py` | 23/23 |
 | `test_additions.py` | PASS（native bridge・同梱アセット・地球テクスチャ） |
 | JS構文（`node --check`）／Swift構文（`swiftc -parse`） | PASS |
+| 性能（ソフトウェアWebGL、D5と同一手順・seed391、20秒収束＋3秒測定） | **60.0fps**（qualityScale 0.67 / 261×565） vs D5 60.0fps（0.55 / 215×464）＝同fpsでより高解像度。`evidence/perf_compare_SB_vs_D5.json` |
 
-`index.html` は 10,223,586 bytes（D5比 +約66KB、アイコンのdata URL分）。外部通信・解析SDK・広告SDKなし。APK/IPA の実ビルドはこの環境では未実施（Xcode/SDKなし）。実機FPS・熱・電力・振動同期は `DEVICE_QA.md` の手順で別途。
+`index.html` は 10,223,571 bytes（D5比 +約66KB、アイコンのdata URL分）。外部通信・解析SDK・広告SDKなし。APK/IPA の実ビルドはこの環境では未実施（Xcode/SDKなし）。実機FPS・熱・電力・振動同期は `DEVICE_QA.md` の手順で別途。
 
 ---
 
