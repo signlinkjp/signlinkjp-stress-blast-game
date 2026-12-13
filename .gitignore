@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+native/android/build-direct/
+native/android/.gradle/
+native/ios/StressBlast.xcodeproj/
+native/ios/build/
+*.ipa
+*.xcarchive

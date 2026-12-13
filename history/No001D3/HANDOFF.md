@@ -1,0 +1,7 @@
+# No.001-D3 handoff
+- Full source archive root Cosmic_Release_No001D3. Extract all split ZIPs to the same parent directory, preserving relative paths. Original D2 archive is unchanged.
+- To regenerate offline HTML and identical iOS/Android HTML: `python tools/build.py` (Python, ffmpeg, existing bundled assets). To regenerate artistic sky: `python tools/prepare_D3_sky.py` (numpy, Pillow).
+- Web testing: `xvfb-run -a python test_D3_gpu.py` (Linux Chromium/ANGLE SwiftShader), `python test_D3_regression.py`, `python test_D3_layout.py`. Compare with `tools/benchmark_D3.py <html> <json>` under xvfb-run. Benchmark fixes adaptive LOD at 0.75 in the test copy only. Source audio inventory: `python tools/audit_D3_audio.py`.
+- Android: use Gradle/SDK 35 or `native/android/build_direct.py --sdk <sdk path>` with JDK and build tools. iOS: XcodeGen project.yml + Xcode on macOS; check signing locally. Build 7, version 0.1.5. No distribution or store submission.
+- Original source licenses and past results retained. New results in evidence/D3_* and test_D3_*.json. No new third-party downloads; no device measurements. Read STATUS.md before continuing.
+- PATCH archive is an overlay on the complete D2 tree: extract D2, rename Cosmic_Release_No001D2 to Cosmic_Release_No001D3, then extract the patch into its parent and overwrite changed files. Alternatively use the full archive or all three standalone part ZIPs (no D2 needed). Check PACKAGE_SHA256.json after restoration.

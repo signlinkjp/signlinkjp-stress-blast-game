@@ -1,0 +1,3 @@
+PASS: baked mesh image, nebula, Earth asset, 49 targets + Earth, native bridge payload, rock fragments, result with audio enabled.
+Software browser timing (not device FPS): {"renderer": "canvas", "handRenderer": "baked-mesh", "frames": 120, "medianMs": 16.699999999999818, "particles": 0, "planetCount": 50}
+PASS: abort during fire restores scene and sends native stop.

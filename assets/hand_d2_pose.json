@@ -1,0 +1,10 @@
+{
+  "wristY": 223.62027630734198,
+  "triangles": 50000,
+  "tip": [
+    7.402848720550537,
+    -4.502220630645752,
+    3.6932082176208496
+  ],
+  "source": "Artec scan, CC BY 3.0; derived dorsal view and joint-weighted static pose, not skeletal rig"
+}

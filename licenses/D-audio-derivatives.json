@@ -1,0 +1,50 @@
+[
+  {
+    "source": "assets/audio/kenney/Audio/forceField_001.ogg",
+    "source_sha256": "5574e69dd04e5f59322c5ddffde5978f077b09170ae5e29cec0bd9901828cd90",
+    "output": "assets/audio/charge.wav",
+    "sha256": "8cedf8daa0d67765fb11120510e4d2bdf789d868929fee3155e497651f67f362",
+    "license": "CC0 1.0",
+    "transform": "mono 48kHz WAV, max 2s, fade-out filter"
+  },
+  {
+    "source": "assets/audio/kenney/Audio/laserLarge_003.ogg",
+    "source_sha256": "3c7b3c9d856ee31fa1b92d29322f6ee472446627381595baeaba2af35c07135f",
+    "output": "assets/audio/launch.wav",
+    "sha256": "1645821f1b54309cdb5456e2fbcd9dad297eb2d93a592d201a52633e13f8599b",
+    "license": "CC0 1.0",
+    "transform": "mono 48kHz WAV, max 2s, fade-out filter"
+  },
+  {
+    "source": "assets/audio/kenney/Audio/lowFrequency_explosion_001.ogg",
+    "source_sha256": "cdda50600a4928f2f1b8371224d53c171ac799c1cf2c30b11999508985250b3b",
+    "output": "assets/audio/impact2.wav",
+    "sha256": "eda1ee2540dd69ff8d53580d0b99f20b34512b3a61f280ba9cc2b1b812579d38",
+    "license": "CC0 1.0",
+    "transform": "mono 48kHz WAV, max 2s, fade-out filter"
+  },
+  {
+    "source": "assets/audio/kenney/Audio/explosionCrunch_004.ogg",
+    "source_sha256": "9c3a1c73cadf0de5d5a578b31a264f20b1ac7cb6ec9bbd34a203f58402ea5390",
+    "output": "assets/audio/crunch.wav",
+    "sha256": "b3be92cb48dbe344f15bee17c261590e17a2e54df257f2a33d70c22c84dc6bda",
+    "license": "CC0 1.0",
+    "transform": "mono 48kHz WAV, max 2s, fade-out filter"
+  },
+  {
+    "source": "assets/audio/kenney/Audio/impactMetal_003.ogg",
+    "source_sha256": "ef29c3943ee701616f65e3d596c13eb3ff6b11ca5b3ac01e7bc923366a5c6f76",
+    "output": "assets/audio/metal.wav",
+    "sha256": "b01c454af7d040f6d60d9ad255c3c0a7678fcca98db8dfa1160ca25c483346a0",
+    "license": "CC0 1.0",
+    "transform": "mono 48kHz WAV, max 2s, fade-out filter"
+  },
+  {
+    "source": "assets/audio/kenney/Audio/spaceEngineLow_002.ogg",
+    "source_sha256": "3b1adf8645a40c35fcad25eee224c82c9836dc443102a9af5586eb22cbedabcc",
+    "output": "assets/audio/release.wav",
+    "sha256": "49c042c8565194e00516bd8b81cd53bb13ea7f02e60c5d9766f05b63521486c3",
+    "license": "CC0 1.0",
+    "transform": "mono 48kHz WAV, max 2s, fade-out filter"
+  }
+]

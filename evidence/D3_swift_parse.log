@@ -1,0 +1,1 @@
+swiftc -frontend -parse: exit 0 (Linux syntax parse, not iOS compile)

@@ -1,0 +1,1 @@
+No.001-D4 Build 8 / 0.1.6: Android SDK, adb, Xcode and devices unavailable. No APK/IPA created. See DEVICE_QA.md.

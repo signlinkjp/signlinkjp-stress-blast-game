@@ -1,0 +1,1 @@
+No new third-party acquisitions. assets/clouds_d4.jpg and assets/night_d4.jpg are resized derivatives of existing clouds.jpg and night.jpg, Solar System Scope CC BY 4.0; existing attribution and original files retained. Runtime audio sources unchanged; audio graph altered only.

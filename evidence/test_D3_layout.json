@@ -1,0 +1,11 @@
+{
+  "checks_passed": 6,
+  "checks": [
+    "portrait hand height within 24% and wrist anchored",
+    "hero in frame and not Earth",
+    "all impacts match audio-haptic cue timeline",
+    "left hand and mirrored main target",
+    "landscape hand height within 24% and wrist anchored",
+    "native bundles are identical"
+  ]
+}

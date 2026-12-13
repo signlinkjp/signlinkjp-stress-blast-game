@@ -1,0 +1,27 @@
+[
+  {
+    "url": "https://www.solarsystemscope.com/textures/download/8k_earth_normal_map.jpg",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "url": "https://www.solarsystemscope.com/textures/download/8k_earth_specular_map.jpg",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "url": "https://www.solarsystemscope.com/textures/download/8k_earth_normal_map.tif",
+    "error": "403",
+    "status": "not acquired"
+  },
+  {
+    "url": "https://www.solarsystemscope.com/textures/download/8k_earth_specular_map.tif",
+    "error": "403",
+    "status": "not acquired"
+  },
+  {
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "error": "download-link 403; old direct URL returned HTML. No impact pack included. Sci-fi pack acquired from author upload on OpenGameArt.",
+    "status": "not acquired"
+  }
+]

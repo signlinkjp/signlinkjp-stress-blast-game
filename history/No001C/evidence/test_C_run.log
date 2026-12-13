@@ -1,0 +1,76 @@
+{
+  "checks_passed": 36,
+  "checks": [
+    "WebGL scene initialized",
+    "Scanned hand renderer initialized",
+    "All 4 texture sets decoded",
+    "Bloom initialized",
+    "50k scan triangles in renderer",
+    "Charge has no elapsed number",
+    "Haptic start bridge",
+    "HRTF route created",
+    "3 WAV samples decoded",
+    "Earth survives",
+    "All 49 targets destroyed",
+    "Count formula",
+    "Abort restores all planets",
+    "20s autofire",
+    "3s completion independent of render frame",
+    "Repeat 1",
+    "Repeat 2",
+    "Repeat 3",
+    "Repeat 4",
+    "Repeat 5",
+    "Repeat 6",
+    "Repeat 7",
+    "Repeat 8",
+    "Repeat 9",
+    "Repeat 10",
+    "Repeat 11",
+    "Repeat 12",
+    "Left and Earth settings",
+    "Reduced and muted result",
+    "Landscape resize",
+    "No JS errors",
+    "No GPU initialization errors",
+    "Context-loss fallback",
+    "Context restored and textures reloaded",
+    "GL no error",
+    "Canvas fallback playable"
+  ],
+  "js_errors": [],
+  "console_warnings": [],
+  "gpu": {
+    "vendor": "Google Inc. (Google)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "error": 0
+  },
+  "metrics": {
+    "renderer": "webgl",
+    "handRenderer": "webgl-scan",
+    "frames": 6,
+    "medianMs": 100,
+    "particles": 0,
+    "planetCount": 50,
+    "gpu": {
+      "hdr": true,
+      "bloom": true,
+      "textureCount": 4,
+      "drawCalls": 52,
+      "errors": [],
+      "qualityScale": 1
+    },
+    "audio": {
+      "hrtf": false,
+      "sampleReady": 0,
+      "decodeErrors": 0
+    },
+    "earthProtected": 1,
+    "activeAudioNodes": 0
+  },
+  "limitations": [
+    "SwiftShader software rendering; not physical phone GPU or device FPS",
+    "Native haptics only bridge payload tested",
+    "No speaker/headphone perceptual assessment"
+  ]
+}

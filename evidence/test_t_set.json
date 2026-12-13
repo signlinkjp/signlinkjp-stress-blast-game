@@ -1,0 +1,41 @@
+{
+  "checks_passed": 29,
+  "checks": [
+    "1 opening screen with title and start entry",
+    "2 home screen with START and the three buttons",
+    "16 home route from the play HUD",
+    "3 settings screen with every control",
+    "7 BGM on/off and volume",
+    "8 vibration on/off",
+    "9 sound effects on/off and volume",
+    "13 effects on/off",
+    "12 pro mode switch sets the resolution floor",
+    "11 text size normal",
+    "11 text size large",
+    "11 text size xlarge",
+    "10 English UI",
+    "10 Japanese UI",
+    "17 contact t.maks.ts@gmail.com",
+    "4 how to play screen explains the hold and release",
+    "5 privacy policy screen with contact link",
+    "14 back on the privacy screen",
+    "14 settings button on the play screen",
+    "14 settings opens from play",
+    "14 settings opened from play returns to play",
+    "15 share button shows the copied confirmation",
+    "6 start button starts the game",
+    "7 BGM runs while playing",
+    "9 sound volume reaches the mix",
+    "16 home and again routes on the result screen",
+    "16 home route from the result screen",
+    "settings persist (language)",
+    "no JS errors"
+  ],
+  "errors": [],
+  "text_scales": {
+    "normal": 1,
+    "large": 1.14,
+    "xlarge": 1.3
+  },
+  "renderer": "canvas"
+}

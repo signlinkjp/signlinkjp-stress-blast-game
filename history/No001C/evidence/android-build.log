@@ -1,0 +1,15 @@
+RUN java
+RUN java
+RUN /tmp/android-sdk/android-15/aapt2
+RUN /tmp/android-sdk/android-15/zipalign
+RUN java
+RUN java
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Built debug APK (not release signed): /workspace/scratch/1961056195a0/source/cosmic_C/native/android/build-direct/Cosmic-No001C-debug.apk

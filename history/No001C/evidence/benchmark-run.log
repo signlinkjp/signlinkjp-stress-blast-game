@@ -1,0 +1,30 @@
+{
+  "samples": 120,
+  "medianMs": 50,
+  "p95Ms": 66.69999999999982,
+  "averageFps": 20.282604286390374,
+  "metrics": {
+    "renderer": "webgl",
+    "handRenderer": "webgl-scan",
+    "frames": 120,
+    "medianMs": 50,
+    "particles": 0,
+    "planetCount": 50,
+    "gpu": {
+      "hdr": true,
+      "bloom": true,
+      "textureCount": 4,
+      "drawCalls": 49,
+      "errors": [],
+      "qualityScale": 0.9
+    },
+    "audio": {
+      "hrtf": false,
+      "sampleReady": 3,
+      "decodeErrors": 0
+    },
+    "earthProtected": 1,
+    "activeAudioNodes": 0
+  },
+  "context": "Chromium 131 headless shell / SwiftShader SOFTWARE GPU, 390x844 CSS pixels; idle gameplay; adaptive resolution enabled. Not phone FPS."
+}

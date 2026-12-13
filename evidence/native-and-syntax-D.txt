@@ -1,0 +1,3 @@
+Swift parse: PASS (Linux Swift frontend, not SDK typecheck).
+Node syntax renderer.js + planet-mesh.js: PASS.
+Android SDK/gradle/adb and Xcode not available. No D APK or IPA built.

@@ -1,0 +1,40 @@
+{
+  "method": "same seed 391, same scripted input, 390x844, D4 vs D5 screenshots, per-pixel |dRGB| in 0-255 (mean over channels)",
+  "results": [
+    {
+      "state": "idle",
+      "meanAbs": 3.258,
+      "p95": 15,
+      "p99": 45,
+      "pctOver8": 8.956
+    },
+    {
+      "state": "charge",
+      "meanAbs": 4.072,
+      "p95": 18,
+      "p99": 52,
+      "pctOver8": 11.773
+    },
+    {
+      "state": "fire",
+      "meanAbs": 31.572,
+      "p95": 134,
+      "p99": 177,
+      "pctOver8": 52.483,
+      "note": "captured at different animation phase"
+    },
+    {
+      "state": "result",
+      "meanAbs": 1.483,
+      "p95": 5,
+      "p99": 23,
+      "pctOver8": 2.97
+    },
+    {
+      "state": "fire_same_phase",
+      "meanAbs": 8.64,
+      "p95": 48,
+      "note": "deterministic capture 450ms after release, same fractured count"
+    }
+  ]
+}

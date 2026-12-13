@@ -1,0 +1,93 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    390,
+    844
+  ],
+  "deviceScaleFactor": 1,
+  "scale": 0.75,
+  "idle": {
+    "metrics": {
+      "renderer": "webgl",
+      "handRenderer": "shared-webgl-scan",
+      "frames": 58,
+      "medianMs": 50,
+      "particles": 0,
+      "planetCount": 50,
+      "gpu": {
+        "hdr": true,
+        "bloom": true,
+        "textureCount": 4,
+        "drawCalls": 60,
+        "meshTriangles": 8512,
+        "meshPlanets": 50,
+        "fracturedPlanets": 0,
+        "crustSectors": 128,
+        "volumeSamples": 0,
+        "handTriangles": 50000,
+        "beamTriangles": 0,
+        "sharedDepth": true,
+        "errors": [],
+        "qualityScale": 0.75
+      },
+      "audio": {
+        "hrtf": false,
+        "sampleReady": 9,
+        "decodeErrors": 0
+      },
+      "earthProtected": 1,
+      "activeAudioNodes": 0
+    },
+    "width": 390,
+    "height": 844,
+    "heap": 68000000,
+    "phase": "idle",
+    "samples": 58,
+    "meanFps": 19.551660205629535,
+    "medianMs": 50.0,
+    "p95Ms": 66.69999999999982,
+    "p99Ms": 99.89999999999964
+  },
+  "fire": {
+    "metrics": {
+      "renderer": "webgl",
+      "handRenderer": "shared-webgl-scan",
+      "frames": 13,
+      "medianMs": 133.3000000000011,
+      "particles": 1271,
+      "planetCount": 50,
+      "gpu": {
+        "hdr": true,
+        "bloom": true,
+        "textureCount": 4,
+        "drawCalls": 56,
+        "meshTriangles": 6656,
+        "meshPlanets": 22,
+        "fracturedPlanets": 21,
+        "crustSectors": 128,
+        "volumeSamples": 0,
+        "handTriangles": 50000,
+        "beamTriangles": 3840,
+        "sharedDepth": true,
+        "errors": [],
+        "qualityScale": 0.75
+      },
+      "audio": {
+        "hrtf": true,
+        "sampleReady": 9,
+        "decodeErrors": 0
+      },
+      "earthProtected": 1,
+      "activeAudioNodes": 11
+    },
+    "width": 390,
+    "height": 844,
+    "heap": 68000000,
+    "phase": "fire",
+    "samples": 13,
+    "meanFps": 8.211217786760978,
+    "medianMs": 133.3000000000011,
+    "p95Ms": 249.89999999999964,
+    "p99Ms": 249.89999999999964
+  }
+}

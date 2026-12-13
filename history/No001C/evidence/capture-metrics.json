@@ -1,0 +1,23 @@
+{
+  "renderer": "webgl",
+  "handRenderer": "webgl-scan",
+  "frames": 51,
+  "medianMs": 16.59999999999991,
+  "particles": 766,
+  "planetCount": 50,
+  "gpu": {
+    "hdr": true,
+    "bloom": true,
+    "textureCount": 4,
+    "drawCalls": 6,
+    "errors": [],
+    "qualityScale": 1
+  },
+  "audio": {
+    "hrtf": true,
+    "sampleReady": 3,
+    "decodeErrors": 0
+  },
+  "earthProtected": 1,
+  "activeAudioNodes": 0
+}

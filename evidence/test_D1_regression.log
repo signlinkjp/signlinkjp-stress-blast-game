@@ -1,0 +1,62 @@
+{
+  "checks_passed": 23,
+  "checks": [
+    "9 source sounds decode",
+    "atlas decoded",
+    "Mesh sectors and buffers",
+    "count mapping",
+    "haptic timeline matches all audio cue onsets",
+    "charge elapsed hidden",
+    "start haptic bridge",
+    "fire haptic payload",
+    "HRTF route",
+    "Earth survives",
+    "49 destroyed",
+    "20-second automatic fire",
+    "3-second deadline and 2 billion",
+    "repeat 1",
+    "repeat 2",
+    "repeat 3",
+    "repeat 4",
+    "interruption cancels audio and restores",
+    "left earth mode",
+    "muted/reduced works",
+    "landscape",
+    "No JS errors",
+    "native bundled HTML sync"
+  ],
+  "errors": [],
+  "metrics": {
+    "renderer": "canvas",
+    "handRenderer": "baked-mesh",
+    "frames": 120,
+    "medianMs": 16.600000000000364,
+    "particles": 625,
+    "planetCount": 50,
+    "gpu": {
+      "hdr": false,
+      "bloom": false,
+      "textureCount": 0,
+      "drawCalls": 0,
+      "meshTriangles": 0,
+      "meshPlanets": 0,
+      "fracturedPlanets": 0,
+      "crustSectors": 128,
+      "volumeSamples": 0,
+      "handTriangles": 0,
+      "beamTriangles": 0,
+      "sharedDepth": true,
+      "errors": [],
+      "qualityScale": 1
+    },
+    "audio": {
+      "hrtf": true,
+      "sampleReady": 9,
+      "decodeErrors": 0
+    },
+    "earthProtected": 1,
+    "activeAudioNodes": 0
+  },
+  "gpu_status": "WebGL tested only if renderer is webgl; canvas metrics not GPU FPS",
+  "native": "not built or device tested"
+}

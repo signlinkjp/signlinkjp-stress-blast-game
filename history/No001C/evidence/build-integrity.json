@@ -1,0 +1,10 @@
+{
+  "html_sha256": "f07494bf795beca497bdec24b7b7c2e48e96a9f13b48d8bd3a3d04a0ed312955",
+  "html_bytes": 11960472,
+  "android_apk_sha256": "cfc482f0ab60f9ba4eda9f1fe832f6d3c806eebdc955d95145a43d007c1d3cca",
+  "android_apk_bytes": 8733138,
+  "ios_android_and_apk_html_match": true,
+  "apk_signature": "v2 and v3 verified in android-build.log",
+  "android_runtime_test": "not performed",
+  "ios_build": "not performed; no Xcode/macOS"
+}

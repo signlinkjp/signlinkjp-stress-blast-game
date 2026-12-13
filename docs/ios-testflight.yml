@@ -1,0 +1,290 @@
+# docs/ios-testflight.yml and .github/workflows/ios-testflight.yml must stay identical.
+# STRESS BLAST!! — iOS TestFlight build
+#
+# The app is a single offline index.html inside a SwiftUI/WKWebView shell. This
+# workflow builds that HTML, generates the Xcode project with XcodeGen from
+# native/ios/project.yml, signs it with the shared Apple Distribution certificate
+# and uploads the IPA to TestFlight. Nothing runs on a phone.
+#
+# Trigger it by hand: Actions →「STRESS BLAST!! iOS TestFlight」→ Run workflow.
+#
+# Secrets to create once (Settings → Secrets and variables → Actions):
+#   APP_STORE_CONNECT_KEY_ID        App Store Connect → Users and Access → Integrations → Team Keys
+#   APP_STORE_CONNECT_ISSUER_ID     the Issuer ID on the same page
+#   APP_STORE_CONNECT_PRIVATE_KEY   the whole AuthKey_XXX.p8 file, paste as-is
+#   IOS_TEAM_ID                     TGBNH8WJV6
+#   IOS_DIST_CERT_P12_BASE64        base64 -w0 work/asc/signing/distribution-legacy.p12
+#   IOS_DIST_CERT_PASSWORD          the password of that .p12
+#   IOS_PROVISIONING_PROFILE_NAME   STRESS BLAST App Store CI
+#   IOS_PROVISIONING_PROFILE_BASE64 base64 -w0 work/asc/signing/stress-blast-profile-base64.txt
+#
+# Build number: the workflow_dispatch input, or run number + 100. Marketing version
+# stays 1.0.0 until a release tag bumps it.
+#
+# ★ Manual only: a push to main never starts a store build.
+
+name: STRESS BLAST!! iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing style
+        type: choice
+        options: [manual, automatic]
+        default: manual
+      build_number:
+        description: Build number (empty = run number + 100)
+        required: false
+      upload:
+        description: Upload to TestFlight
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+
+concurrency:
+  group: ios-testflight-stress-blast
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      SCHEME: StressBlast
+      PROJECT: native/ios/StressBlast.xcodeproj
+      BUNDLE_ID: jp.signlink.StressBlast
+      DISPLAY_NAME: "STRESS BLAST!!"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show the toolchain
+        run: |
+          set -euo pipefail
+          python3 --version
+          xcodebuild -version
+          sw_vers
+
+      - name: Build the offline web bundle
+        run: |
+          set -euo pipefail
+          python3 tools/build.py
+
+      - name: Verify the web bundle and the native copies
+        run: |
+          set -euo pipefail
+          test -f index.html
+          cmp index.html native/ios/StressBlast/index.html
+          cmp index.html native/android/app/src/main/assets/index.html
+          grep -q "<title>STRESS BLAST!!</title>" index.html
+          grep -q "t.maks.ts@gmail.com" index.html
+          grep -q 'id="privacy"' index.html
+          SIZE=$(wc -c < index.html)
+          echo "index.html bytes: $SIZE"
+          test "$SIZE" -gt 9000000
+
+      - name: Check the app icon and the project definition
+        run: |
+          set -euo pipefail
+          test -f native/ios/StressBlast/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          grep -q "jp.signlink.StressBlast" native/ios/project.yml
+          grep -q "STRESS BLAST App Store CI" native/ios/project.yml
+          grep -q 'MARKETING_VERSION: .1.0.0.' native/ios/project.yml
+
+      - name: Python static checks (T-set markup, YAML, SHA)
+        run: |
+          set -euo pipefail
+          python3 tools/ci_check.py
+
+      - name: Browser checks of the T-set screens
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet playwright pyyaml
+          python3 -m playwright install chromium
+          python3 test_t_set.py
+
+      - name: Generate the Xcode project
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          ( cd native/ios && xcodegen generate )
+          xcodebuild -list -project "$PROJECT"
+
+      - name: Version
+        run: |
+          set -euo pipefail
+          CODE="${{ github.event_name == 'workflow_dispatch' && inputs.build_number || '' }}"
+          if [ -z "$CODE" ]; then CODE=$((100 + GITHUB_RUN_NUMBER)); fi
+          echo "BUILD_NUMBER=$CODE" >> "$GITHUB_ENV"
+          echo "building $SCHEME build $CODE"
+
+      - name: Write the App Store Connect key
+        env:
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$KEY_DIR"
+          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY_DIR/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8"
+          chmod 600 "$KEY_DIR/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8"
+          echo "ASC_KEY_PATH=$KEY_DIR/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8" >> "$GITHUB_ENV"
+
+      - name: Install the distribution certificate
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.signing == 'manual' }}
+        env:
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_DIST_CERT_P12_BASE64:-}" ]; then
+            echo "IOS_DIST_CERT_P12_BASE64 is not set - automatic signing needs no certificate import."
+            echo "SIGNING_KEYCHAIN=" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$IOS_DIST_CERT_P12_BASE64" | base64 -d > "$RUNNER_TEMP/distribution.p12"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$KEYCHAIN" -P "$IOS_DIST_CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Install the provisioning profile
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.signing == 'manual' }}
+        env:
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_PROVISIONING_PROFILE_BASE64:-}" ]; then
+            echo "IOS_PROVISIONING_PROFILE_BASE64 is not set - Xcode will manage the profile."
+            exit 0
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+
+      - name: Archive
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+        run: |
+          set -euo pipefail
+          SIGNING="${{ github.event_name == 'workflow_dispatch' && inputs.signing || 'manual' }}"
+          COMMON=(-project "$PROJECT" -scheme "$SCHEME" -configuration Release
+            -destination 'generic/platform=iOS'
+            -archivePath "$RUNNER_TEMP/StressBlast.xcarchive"
+            DEVELOPMENT_TEAM="$IOS_TEAM_ID"
+            MARKETING_VERSION=1.0.0
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+            -allowProvisioningUpdates
+            -authenticationKeyPath "$ASC_KEY_PATH"
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID"
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID")
+          if [ "$SIGNING" = "automatic" ]; then
+            xcodebuild "${COMMON[@]}" CODE_SIGN_STYLE=Automatic archive
+          else
+            xcodebuild "${COMMON[@]}" \
+              CODE_SIGN_STYLE=Manual \
+              CODE_SIGN_IDENTITY="Apple Distribution" \
+              PROVISIONING_PROFILE_SPECIFIER="$IOS_PROVISIONING_PROFILE_NAME" \
+              OTHER_CODE_SIGN_FLAGS="${SIGNING_KEYCHAIN:+--keychain $SIGNING_KEYCHAIN}" \
+              archive
+          fi
+
+      - name: Export options
+        run: |
+          set -euo pipefail
+          SIGNING="${{ github.event_name == 'workflow_dispatch' && inputs.signing || 'manual' }}"
+          STYLE="manual"
+          if [ "$SIGNING" = "automatic" ]; then STYLE="automatic"; fi
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>signingStyle</key><string>$STYLE</string>
+            <key>teamID</key><string>${{ secrets.IOS_TEAM_ID }}</string>
+            <key>uploadSymbols</key><true/>
+            <key>destination</key><string>export</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$BUNDLE_ID</key><string>${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}</string>
+            </dict>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Export the IPA
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/StressBlast.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          ls -lh "$RUNNER_TEMP/ipa"
+
+      - name: Check the IPA before uploading
+        run: |
+          set -euo pipefail
+          IPA=$(ls "$RUNNER_TEMP"/ipa/*.ipa | head -1)
+          mkdir -p "$RUNNER_TEMP/ipacheck"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/ipacheck"
+          APP=$(ls -d "$RUNNER_TEMP"/ipacheck/Payload/*.app | head -1)
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -qx "$BUNDLE_ID"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -qx "1.0.0"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -qx "$BUILD_NUMBER"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist" | grep -qx "$DISPLAY_NAME"
+          /usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist" | grep -qx "false"
+          test -f "$APP/AppIcon60x60@2x.png" -o -f "$APP/AppIcon60x60@3x.png"
+          echo "IPA ok: $BUNDLE_ID 1.0.0 ($BUILD_NUMBER) $DISPLAY_NAME"
+
+      - name: Upload to TestFlight
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload == 'yes' || github.event_name != 'workflow_dispatch' }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          IPA=$(ls "$RUNNER_TEMP"/ipa/*.ipa | head -1)
+          echo "uploading $IPA"
+          xcrun altool --upload-app --type ios --file "$IPA" \
+            --apiKey "$APP_STORE_CONNECT_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID" \
+            --verbose
+
+      - name: Keep the IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-blast-ipa
+          path: ${{ runner.temp }}/ipa/*.ipa
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Clean up the keychain
+        if: always()
+        run: |
+          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then
+            security delete-keychain "$SIGNING_KEYCHAIN" || true
+          fi

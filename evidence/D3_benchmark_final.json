@@ -1,0 +1,103 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    390,
+    844
+  ],
+  "deviceScaleFactor": 1,
+  "scale": 0.75,
+  "idle": {
+    "metrics": {
+      "renderer": "webgl",
+      "handRenderer": "shared-webgl-scan",
+      "frames": 59,
+      "meanFps": 19.77742021989809,
+      "p95Ms": 83.39999999999964,
+      "p99Ms": 99.90000000000055,
+      "medianMs": 50,
+      "particles": 0,
+      "planetCount": 50,
+      "gpu": {
+        "hdr": true,
+        "bloom": true,
+        "textureCount": 4,
+        "drawCalls": 13,
+        "meshTriangles": 8448,
+        "meshPlanets": 49,
+        "fracturedPlanets": 0,
+        "crustSectors": 128,
+        "volumeSamples": 0,
+        "handTriangles": 50000,
+        "beamTriangles": 0,
+        "sharedDepth": true,
+        "errors": [],
+        "qualityScale": 0.75,
+        "instancing": true,
+        "instancedDraws": 3
+      },
+      "audio": {
+        "hrtf": false,
+        "sampleReady": 12,
+        "decodeErrors": 0
+      },
+      "earthProtected": 1,
+      "activeAudioNodes": 0
+    },
+    "width": 390,
+    "height": 844,
+    "heap": 72200000,
+    "phase": "idle",
+    "samples": 58,
+    "meanFps": 19.77295196536324,
+    "medianMs": 50.0,
+    "p95Ms": 83.39999999999964,
+    "p99Ms": 99.90000000000055
+  },
+  "fire": {
+    "metrics": {
+      "renderer": "webgl",
+      "handRenderer": "shared-webgl-scan",
+      "frames": 19,
+      "meanFps": 10.363824796814482,
+      "p95Ms": 233.29999999999927,
+      "p99Ms": 233.29999999999927,
+      "medianMs": 100,
+      "particles": 306,
+      "planetCount": 50,
+      "gpu": {
+        "hdr": true,
+        "bloom": true,
+        "textureCount": 4,
+        "drawCalls": 57,
+        "meshTriangles": 6656,
+        "meshPlanets": 22,
+        "fracturedPlanets": 21,
+        "crustSectors": 128,
+        "volumeSamples": 0,
+        "handTriangles": 50000,
+        "beamTriangles": 4800,
+        "sharedDepth": true,
+        "errors": [],
+        "qualityScale": 0.75,
+        "instancing": true,
+        "instancedDraws": 0
+      },
+      "audio": {
+        "hrtf": true,
+        "sampleReady": 12,
+        "decodeErrors": 0
+      },
+      "earthProtected": 1,
+      "activeAudioNodes": 11
+    },
+    "width": 390,
+    "height": 844,
+    "heap": 72200000,
+    "phase": "fire",
+    "samples": 18,
+    "meanFps": 10.588858168127539,
+    "medianMs": 91.65000000000055,
+    "p95Ms": 233.29999999999927,
+    "p99Ms": 233.29999999999927
+  }
+}
