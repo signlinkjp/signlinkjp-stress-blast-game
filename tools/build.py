@@ -3,6 +3,8 @@ from pathlib import Path
 import base64,json,subprocess,shutil,hashlib
 from refine_D7_digits import refine_assets
 R=Path(__file__).resolve().parents[1];A=R/'assets'
+# Regenerate every platform icon from the approved D8.1 starfield artwork before embedding web assets.
+subprocess.run(['python3',str(R/'tools/icons.py')],check=True)
 def data(name,mime='image/jpeg'):return 'data:'+mime+';base64,'+base64.b64encode((A/name).read_bytes()).decode()
 ffmpeg=shutil.which('ffmpeg')
 audio={}

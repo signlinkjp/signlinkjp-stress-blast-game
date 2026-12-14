@@ -1,6 +1,6 @@
 """Generate every icon size from the official STRESS BLAST!! artwork.
 
-  python3 tools/icons.py [source.jpg]
+  python3 tools/icons.py [source.png]
 
 Writes:
   native/ios/StressBlast/Assets.xcassets/AppIcon.appiconset/   (iOS, square, no mask)
@@ -8,7 +8,7 @@ Writes:
   assets/icon-192.png, assets/icon-512.png, assets/icon-180.png (web / store / preview)
   preview/icon-1024-masked.png, preview/icon-sizes.png         (how it looks once masked)
 
-The artwork is a single square JPEG, so "no alpha" is satisfied for the App Store
+The artwork is converted to RGB, so "no alpha" is satisfied for the App Store
 icon. iOS applies its own superellipse mask; Android legacy icons are rounded here
 because launchers do not mask them.
 """
@@ -18,9 +18,15 @@ import sys
 from PIL import Image, ImageDraw
 
 R = Path(__file__).resolve().parents[1]
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    '/workspace/attachments/2026-12-14/71DCD013-16FA-4265-A4D0-CDD66E1668E7-b979292a885e4e7c922b357526e49f4f.jpg'
-)
+# D8.1: prefer the original-quality 1024px RGB master when installed.
+FULL = R / 'assets/icon-starfield-master.png'
+PREVIEW = R / 'assets/icon-starfield-preview.webp'
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else (FULL if FULL.is_file() else PREVIEW)
+if not SRC.is_file():
+    raise SystemExit(f'Icon artwork missing: {SRC}')
+if SRC == PREVIEW:
+    print('Using compact 512px starfield artwork; install icon-starfield-master.png for full-quality release.')
+
 
 MASTER = 1024
 art = Image.open(SRC).convert('RGB')
@@ -106,5 +112,6 @@ x = 20
 for px in (180, 120, 80, 60, 40):
     sheet.paste(rounded(master.resize((px, px), Image.LANCZOS)), (x, 60 + (180 - px) // 2), rounded(master.resize((px, px), Image.LANCZOS)))
     x += px + 26
+(R / 'preview').mkdir(parents=True, exist_ok=True)
 sheet.save(R / 'preview/icon-sizes.png', optimize=True)
 print('wrote preview/icon-sizes.png')

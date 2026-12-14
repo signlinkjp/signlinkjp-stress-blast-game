@@ -87,3 +87,6 @@ shockwave rings; rockets and satellites are real 3D meshes. Nothing about the ru
 49 targets, the score, the T-set or the icon changed, and the per-frame budget is the same
 (one hand quad, 3 composite passes, 20 MiB of textures). Rebuild with `tools/build.py`.
 See STATUS.md (No.001-D7) and D7-HANDOFF.md.
+
+## D8.1 — starfield icon
+The approved black background / small stars / single purple-to-blue diagonal beam artwork is used for every platform. `tools/build.py` runs `tools/icons.py` before syncing the offline bundle. The branch includes a compact 512px WebP of the approved artwork; for full-quality App Store artwork place the supplied 1024px RGB PNG at `assets/icon-starfield-master.png` before building, or apply the supplied full-resolution icon asset patch. No changes to the submitted Build 105. This branch includes D8 photo-hand work; native builds are not yet verified.
