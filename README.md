@@ -67,7 +67,7 @@ marketing icon has no alpha.
 
 Opening, home, settings, how to play, privacy policy, start button, BGM on/off and
 volume, vibration, sound effects on/off and volume, Japanese/English, text size
-(standard/large/extra large), Pro (high quality) mode, reduced effects, back and
+(standard/large/extra large), a single adaptive quality mode, reduced effects, back and
 settings on every screen, share, a way home from everywhere, and the contact
 address `t.maks.ts@gmail.com`. `test_t_set.py` asserts all of them.
 
@@ -77,3 +77,6 @@ address `t.maks.ts@gmail.com`. `test_t_set.py` asserts all of them.
 System Scope, CC BY 4.0), hand scan (Artec 3D, CC BY 3.0), sci-fi sounds (Kenney,
 CC0 1.0). `PACKAGE_SHA256.json` is the checksum of the original No.001-D5 delivery
 package and is kept for provenance only.
+
+## D5-R1 immersion update
+Pro selector/badge and play hint intentionally removed; HUD and Earth text hidden for the full shot. Procedural ambient BGM, seven beam hues, randomized targets, smaller right/left edge hand, three rockets/two satellites. Rebuild HTML via tools/build.py before distribution. See D5-R1-HANDOFF.md.

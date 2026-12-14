@@ -59,17 +59,14 @@ with sync_playwright() as p:
     ok('3 settings screen with every control',
        page.locator('#settings.active').is_visible()
        and all(page.locator('#' + i).count() == 1 for i in
-               ['lang', 'fontsize', 'hand', 'origin', 'mode', 'sound', 'soundVol', 'bgm', 'bgmVol', 'vibration', 'reduced']))
+               ['lang', 'fontsize', 'hand', 'origin', 'sound', 'soundVol', 'bgm', 'bgmVol', 'vibration', 'reduced']))
     ok('7 BGM on/off and volume', page.locator('#bgm').is_visible() and page.locator('#bgmVol').is_visible())
     ok('8 vibration on/off', page.locator('#vibration').is_visible())
     ok('9 sound effects on/off and volume', page.locator('#sound').is_visible() and page.locator('#soundVol').is_visible())
     ok('13 effects on/off', page.locator('#reduced').is_visible())
 
-    # 12 pro / mode switch
-    page.select_option('#mode', 'pro')
-    ok('12 pro mode switch sets the resolution floor',
-       page.evaluate("settings.mode==='pro'&&document.getElementById('app').dataset.mode==='pro'"))
-    page.select_option('#mode', 'standard')
+    # 12 Pro mode intentionally removed.
+    ok('12 no Pro UI', page.locator('#mode').count()==0 and page.locator('#modeBadge').count()==0 and page.evaluate("settings.mode==='standard'"))
 
     # 11 text size
     sizes = {}
