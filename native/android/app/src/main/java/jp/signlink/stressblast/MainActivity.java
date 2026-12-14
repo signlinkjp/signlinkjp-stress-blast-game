@@ -19,7 +19,7 @@ public final class MainActivity extends Activity {
     vib=Build.VERSION.SDK_INT>=31?getSystemService(VibratorManager.class).getDefaultVibrator():getSystemService(Vibrator.class);
     web=new WebView(this);
     if(Build.VERSION.SDK_INT>=30){web.setOnApplyWindowInsetsListener((v,insets)->{Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});} web.setBackgroundColor(0xff050713); setContentView(web);
-    WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowContentAccess(false); s.setAllowFileAccess(false); s.setBlockNetworkLoads(true); s.setMediaPlaybackRequiresUserGesture(true);
+    WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowContentAccess(false); s.setAllowFileAccess(false); s.setBlockNetworkLoads(true); s.setMediaPlaybackRequiresUserGesture(false);
     web.addJavascriptInterface(new Object(){@JavascriptInterface public void pulse(String json){runOnUiThread(()->play(json));}},"StressBlastHaptics");
     web.setWebViewClient(new WebViewClient(){
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r){
