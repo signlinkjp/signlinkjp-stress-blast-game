@@ -80,3 +80,6 @@ package and is kept for provenance only.
 
 ## D5-R1 immersion update
 Pro selector/badge and play hint intentionally removed; HUD and Earth text hidden for the full shot. Procedural ambient BGM, seven beam hues, randomized targets, smaller right/left edge hand, three rockets/two satellites. Rebuild HTML via tools/build.py before distribution. See D5-R1-HANDOFF.md.
+
+## No.001-D6
+Charge and fire hide all in-app text and navigation. Six randomized sky compositions from the existing atlas; larger rocket/satellite overlays; bounded randomized fictional score (7s: 700–800 million, max 2 billion); distance-based chain reactions, cooling and shrinking fragments. See D6-HANDOFF.md. Regenerate native HTML via tools/build.py before distribution.

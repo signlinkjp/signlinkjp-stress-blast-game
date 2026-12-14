@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page.click('#start'); page.wait_for_function('audioDiagnostics.sampleReady===12'); page.wait_for_function('atlasPixels!==null'); page.wait_for_timeout(300)
     ok('12 source sounds decode', page.evaluate('audioDiagnostics.decodeErrors===0')); ok('atlas decoded', page.evaluate('atlasPixels.length===2048*1024*4'))
     ok('Mesh sectors and buffers', page.evaluate('''(()=>{for(const [lon,lat] of [[16,8],[32,16]]){const m=createPlanetGeometry(lon,lat);if(m.sectors!==lon*lat/4||m.shell.length!==lon*lat*2*3*10||m.inside.length!==m.sectors*8*3*10||![m.shell,m.inside,m.rings].every(a=>a.every(Number.isFinite)))return false;}return true})()'''))
-    ok('count mapping', page.evaluate('SpaceGameMath.countFor(7058.63214)===705863214&&SpaceGameMath.countFor(20001)===2000000000'))
+    ok('count mapping', page.evaluate('SpaceGameMath.countFor(7058.63214,()=>0)===700000000&&SpaceGameMath.countFor(7058.63214,()=>.999999999)===800000000&&SpaceGameMath.countFor(20001,()=>0)===1900000000'))
     ok('haptic timeline matches all audio cue onsets', page.evaluate('''(()=>{let time=0;const a=shotHapticPattern();for(let i=0;i<a.length;i++){if(i%2===0&&time!==D_SHOT_CUES[i/2].ms)return false;time+=a[i];}return a.length<=16&&time<=3000})()'''))
     page.evaluate('window.pulses=[];window.CosmicHaptics={pulse:x=>pulses.push(JSON.parse(x))}')
     page.screenshot(path=str(E / 'D5_canvas_idle.png')); page.mouse.move(190, 380); page.mouse.down(); page.wait_for_timeout(600)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.wait_for_selector('#result.show', timeout=8000); page.screenshot(path=str(E / 'D5_canvas_result.png'))
     ok('Earth survives', page.evaluate('planets.filter(p=>p.earth&&!p.dead).length===1')); ok('49 destroyed', page.evaluate('planets.filter(p=>!p.earth&&p.dead).length===49'))
     page.clock.install(); page.mouse.down(); page.clock.fast_forward(20000); ok('20-second automatic fire', page.evaluate("phase==='fire'"))
-    page.clock.fast_forward(3000); ok('3-second deadline and 2 billion', page.evaluate("phase==='result'&&shotCount===2000000000")); page.mouse.up()
+    page.clock.fast_forward(3000); ok('3-second deadline and capped random count', page.evaluate("phase==='result'&&shotCount>=1900000000&&shotCount<=2000000000")); page.mouse.up()
     for i in range(4):
         page.mouse.down(); page.clock.fast_forward(250); page.mouse.up(); page.clock.fast_forward(3000)
         ok('repeat ' + str(i + 1), page.evaluate("phase==='result'&&planets.length===50&&planets.filter(p=>p.earth&&!p.dead).length===1&&particles.length<=1900"))
