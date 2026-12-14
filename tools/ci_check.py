@@ -38,11 +38,12 @@ SET_IDS = ['opening', 'home', 'settings', 'howto', 'privacy', 'start', 'enter',
            'settingsBtn', 'settingsBack', 'howBtn', 'howBack', 'privacyBtn', 'privacyBack',
            'back', 'hudSettings', 'hudShare', 'shareBtn', 'resultShare', 'resultHome',
            'again', 'card', 'hand', 'origin', 'sound', 'soundVol', 'bgm', 'bgmVol',
-           'vibration', 'reduced', 'lang', 'fontsize', 'mode', 'toast', 'resultActions']
+           'vibration', 'reduced', 'lang', 'fontsize', 'toast', 'resultActions']
 for ident in SET_IDS:
     if ident == 'card':
         continue
     ok(f'#{ident} present', f'id="{ident}"' in html)
+ok('Pro mode UI removed', 'id="mode"' not in html and 'id="modeBadge"' not in html)
 ok('contact address', 'mailto:t.maks.ts@gmail.com' in html)
 ok('privacy policy text', 'プライバシーポリシー' in html and 'Privacy policy' in html)
 ok('how to play text', '長押し' in html and 'How to play' in html)

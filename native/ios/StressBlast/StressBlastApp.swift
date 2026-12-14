@@ -64,7 +64,7 @@ struct GameWebView: UIViewRepresentable {
     }
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration(); config.allowsInlineMediaPlayback = true
+        let config = WKWebViewConfiguration(); config.allowsInlineMediaPlayback = true; config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator.haptics, name: "stressBlastHaptic")
         let view = WKWebView(frame: .zero, configuration: config); view.navigationDelegate = context.coordinator
         view.isOpaque = false; view.backgroundColor = .black; view.scrollView.isScrollEnabled = false; view.scrollView.bounces = false

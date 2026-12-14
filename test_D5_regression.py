@@ -22,7 +22,7 @@ with sync_playwright() as p:
     ok('haptic timeline matches all audio cue onsets', page.evaluate('''(()=>{let time=0;const a=shotHapticPattern();for(let i=0;i<a.length;i++){if(i%2===0&&time!==D_SHOT_CUES[i/2].ms)return false;time+=a[i];}return a.length<=16&&time<=3000})()'''))
     page.evaluate('window.pulses=[];window.CosmicHaptics={pulse:x=>pulses.push(JSON.parse(x))}')
     page.screenshot(path=str(E / 'D5_canvas_idle.png')); page.mouse.move(190, 380); page.mouse.down(); page.wait_for_timeout(600)
-    ok('charge elapsed hidden', page.locator('#hint').inner_text()=='エネルギー充填中\n指を離すと発射'); ok('start haptic bridge', page.evaluate('pulses.some(p=>p[0]===22)'))
+    ok('charge elapsed hidden', not page.locator('#hint').is_visible()); ok('start haptic bridge', page.evaluate('pulses.some(p=>p[0]===22)'))
     page.screenshot(path=str(E / 'D5_canvas_charge.png')); page.mouse.up(); page.wait_for_timeout(500); page.screenshot(path=str(E / 'D5_canvas_beam.png'))
     ok('fire haptic payload', page.evaluate('pulses.some(p=>JSON.stringify(p)===JSON.stringify(shotHapticPattern()))')); ok('HRTF route', page.evaluate('audioDiagnostics.hrtf'))
     page.wait_for_selector('#result.show', timeout=8000); page.screenshot(path=str(E / 'D5_canvas_result.png'))
