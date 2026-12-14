@@ -58,18 +58,18 @@ void main(){
  base=mix(base,base*vec3(1.22,.72,.68),knuckle*.85);
  base*=1.-knuckle*.10;
  // fingertips are warmer, exactly where the scan's fingertip band is
- float tip=exp(-max(1.-vAlong,0.)*9.);
+ float tip=exp(-max(vAlong,0.)*9.);
  base=mix(base,base*vec3(1.16,.86,.88),tip*.55);
  // nails: the scan's own plates, with a bright free edge
  float nailEdge=smoothstep(.55,.72,vNail)*(1.-smoothstep(.82,.95,vNail));
- vec3 nailCol=mix(vec3(.480,.330,.300),vec3(.640,.520,.470),smoothstep(.3,.9,vNail));
- nailCol=mix(nailCol,vec3(.780,.720,.700),nailEdge*.55);
- base=mix(base,nailCol,smoothstep(.05,.35,vNail));
+ vec3 nailCol=mix(vec3(.480,.330,.300),vec3(.570,.420,.370),smoothstep(.3,.9,vNail));
+ nailCol=mix(nailCol,vec3(.680,.560,.510),nailEdge*.38);
+ base=mix(base,nailCol,smoothstep(.12,.55,vNail));
 
  float ao=mix(.55,1.,pow(vAO,1.25))*(1.-knuckle*.24);
 
  // ---- shading --------------------------------------------------------------------
- float rough=mix(.46,.20,smoothstep(.1,.6,vNail))-pores*.05+wrinkle*.05;
+ float rough=mix(.46,.29,smoothstep(.12,.65,vNail))-pores*.05+wrinkle*.05;
  float alphaR=rough*rough;
  float nhh=max(dot(H,V),0.);
  float F=.035+.965*pow(1.-nhh,5.);
@@ -77,7 +77,7 @@ void main(){
  float G=(nl/(nl*(1.-k)+k))*(nv/(nv*(1.-k)+k));
  float spec=ggx(nh,alphaR)*G*F/max(4.*nl*nv,.001);
  float diffuse=.31+.94*nl;
- vec3 col=base*diffuse*ao+vec3(spec)*nl*ao*1.15+vec3(.14,.034,.017)*wrap*sss*ao;
+ vec3 col=base*diffuse*ao+vec3(min(spec,1.6))*nl*ao*1.15+vec3(.14,.034,.017)*wrap*sss*ao;
  // veins under the skin of the back of the hand
  float vein=smoothstep(.88,.99,noise(vec2(q.x*.16+fbm(q*.05)*3.2,q.y*.42)));
  col+=base*vec3(.26,.02,.02)*vein*vSide*.22;
@@ -86,8 +86,8 @@ void main(){
 
  // ---- energy bounce: linear, scaled by the energy uniform on the quad -------------
  float near=exp(-length(q-vec2(0.,4.))*.017);
- vec3 glowCol=(base*1.15+vec3(.16,.44,1.0))*near*.75
-             +vec3(.18,.48,1.0)*exp(-length(q-vec2(0.,2.))*.05)*.40
+ vec3 glowCol=(base*.65+vec3(.09,.24,.56))*near*.44
+             +vec3(.12,.30,.72)*exp(-length(q-vec2(0.,2.))*.095)*.34
              +vec3(.55,.20,.05)*wrap*knuckle*.25;
  glowCol*=mix(.50,1.,vAO);
 

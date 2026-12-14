@@ -139,8 +139,10 @@ with sync_playwright() as p:
     page.evaluate("(()=>{const el=document.getElementById('soundVol');el.value=80;el.dispatchEvent(new Event('change'))})()")
     page.mouse.move(195, 420)
     page.mouse.down()
+    ok('D7.1 HUD hidden immediately on press', page.evaluate("phase==='charge'&&document.getElementById('hud').inert") and not page.locator('#back').is_visible() and not page.locator('#locationLabel').is_visible())
     page.wait_for_timeout(300)
     page.mouse.up()
+    ok('D7.1 HUD hidden during fire', not page.locator('#hud').is_visible())
     page.wait_for_selector('#result.show', timeout=9000)
     shown = page.locator('#count').inner_text().replace(',', '')
     ok('18 result screen shows the counted number to the ones digit',

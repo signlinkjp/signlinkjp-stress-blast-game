@@ -1,6 +1,7 @@
 """Build offline HTML and synchronize both native shells. No external runtime requests."""
 from pathlib import Path
 import base64,json,subprocess,shutil,hashlib
+from refine_D7_digits import refine_assets
 R=Path(__file__).resolve().parents[1];A=R/'assets'
 def data(name,mime='image/jpeg'):return 'data:'+mime+';base64,'+base64.b64encode((A/name).read_bytes()).decode()
 ffmpeg=shutil.which('ffmpeg')
@@ -19,7 +20,9 @@ for name in ['cannon_charge','cannon_fire','cannon_fire2','cannon_blast','laser'
  if not p.exists():
   raise SystemExit(f'{p} is missing: restore the supplied SFX pack')
  audio[name]=base64.b64encode(p.read_bytes()).decode()
-assets=dict(atlas=data('planet_atlas_d5.jpg'),sky=data('sky_d7.jpg'),clouds=data('clouds_d4.jpg'),night=data('night_d4.jpg'),earth=data('earth_real.png','image/png'),handFallback=data('hand_d7_fallback.png','image/png'),handMesh=json.loads((A/'hand_d7_mesh.json').read_text()),audio=audio,
+refined_mesh, refined_fallback, refinement_report = refine_assets(A/'hand_d7_mesh.json')
+print('D7 digit refinement',json.dumps(refinement_report,sort_keys=True))
+assets=dict(atlas=data('planet_atlas_d5.jpg'),sky=data('sky_d7.jpg'),clouds=data('clouds_d4.jpg'),night=data('night_d4.jpg'),earth=data('earth_real.png','image/png'),handFallback='data:image/png;base64,'+base64.b64encode(refined_fallback).decode(),handMesh=refined_mesh,audio=audio,
  icons={'192':data('icon-192.png','image/png'),'180':data('icon-180.png','image/png')})
 s=(R/'src/index.template.html').read_text().replace('/* ASSETS_C */','const C_ASSETS='+json.dumps(assets,separators=(',',':'))+';')
 for marker,name in [('PLANET_MESH_D','planet-mesh.js'),('CRAFT_MESH_D','craft-mesh.js'),('HAND_BAKE_D','hand-bake.js'),('RENDERER_C','renderer.js'),('HAND_SHADER_C','hand-shader.glsl'),('AUDIO_EXTRA_C','audio-extra.js')]:s=s.replace('/* '+marker+' */',(R/'src'/name).read_text())
