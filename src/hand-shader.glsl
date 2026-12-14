@@ -1,7 +1,12 @@
 precision highp float;
 /* No.001-D7 skin shader — evaluated once per layout while the hand is baked into
    the cached HDR textures. The per-frame cost stays a single textured quad.
-   mode 0: skin shading, mode 1: linear energy bounce, scaled by the energy uniform on the quad. */
+   mode 0: skin shading, mode 1: linear energy bounce, scaled by the energy uniform on the quad.
+
+   The shading model is the one the D5/D6 hand used (the GGX + wrapped-diffuse key light that
+   gave it its form), now evaluated per fragment instead of per vertex, with the D7 skin work
+   on top: measured ambient occlusion, knuckle and finger folds, pores, veins, nails and a
+   normal tilt so the folds catch the light. */
 varying vec3 vPos,vNor;
 varying float vAO,vNail,vAlong,vSide,vCrease;
 uniform float energy,sign,mode;
@@ -15,68 +20,77 @@ float ggx(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.)+1.;return a2/(3.1
 void main(){
  vec3 n=normalize(vNor);
  n.x*=sign;                              // mirror the shading with the hand
- vec3 N=vec3(n.x,-n.y,n.z);              // screen space, +y up
- vec3 V=vec3(0.,0.,1.);
- vec3 L=normalize(vec3(-.42,.56,.72));   // key light: upper left, from the viewer
- vec3 L2=normalize(vec3(.62,.12,.52));   // cool fill from the right
- vec3 H=normalize(L+V);
- vec3 H2=normalize(L2+V);
-
- float nz=max(N.z,0.);
- float nl=max(dot(N,L),0.);
- float nl2=max(dot(N,L2),0.);
- float nh=max(dot(N,H),0.);
- float nh2=max(dot(N,H2),0.);
- float nadj=clamp((dot(N,L)+.45)/1.45,0.,1.);   // wrapped diffuse
- float back=clamp((dot(N,L)+.75)/1.75,0.,1.);   // light travelling through the edge
+ vec3 N0=vec3(n.x,-n.y,n.z);             // screen space, +y up
 
  // ---- where we are on the hand --------------------------------------------------
  vec2 q=vPos.xy;
- float blotch=fbm(q*.055), fine=noise(q*.9), micro=noise(q*3.1);
- float pores=smoothstep(.62,1.,noise(q*4.3))*smoothstep(.35,1.,micro);
+ float blotch=fbm(q*.048);
+ float grain=noise(q*.15);
+ float fine=noise(q*.42);
+ float pores=smoothstep(.55,1.,noise(q*1.30));
  float wr=noise(vec2(vAlong*7.5,vSide*46.))*noise(vec2(vAlong*21.,vSide*9.));
  float wrinkle=smoothstep(.52,.92,wr)*smoothstep(.10,.55,vSide);
  float knuckle=vCrease*smoothstep(.05,.3,vSide);
 
- // ---- albedo --------------------------------------------------------------------
- vec3 base=mix(vec3(.200,.082,.058),vec3(.300,.135,.100),blotch*.72+.28*fine);
- base=mix(base,vec3(.330,.160,.118),vSide*.18);
- base*=1.-pores*.14-fine*.07;
- base*=1.-wrinkle*.07;
- base=mix(base,base*vec3(1.22,.74,.70),knuckle*.85);
- base*=mix(.86,1.02,smoothstep(.55,1.,vAlong));
+ // ---- skin relief: a low-frequency height field tilting the normal a little, so the
+ //      folds shade instead of only tinting the albedo
+ float h0=blotch*.8+grain*.2;
+ float hx=fbm((q+vec2(.55,0.))*.048)*.8+noise((q+vec2(.55,0.))*.15)*.2;
+ float hy=fbm((q+vec2(0.,.55))*.048)*.8+noise((q+vec2(0.,.55))*.15)*.2;
+ vec2 slope=vec2(h0-hx,h0-hy)*1.05;
+ vec3 N=normalize(N0+vec3(-slope.x,slope.y,0.)*(.6+wrinkle*.9+knuckle*.8));
+
+ // ---- light: the D5/D6 key, unchanged --------------------------------------------
+ vec3 V=vec3(0.,0.,1.);
+ vec3 L=normalize(vec3(-.45,.60,.80));
+ vec3 H=normalize(L+V);
+ float nl=max(dot(N,L),0.);
+ float nv=max(N.z,.001);
+ float nh=max(dot(N,H),0.);
+ float nz=max(N.z,0.);
+ float wrap=clamp((nl+.35)/1.35,0.,1.);
+ float sss=1.-nl;
+
+ // ---- albedo: D5/D6 skin, with the measured detail ---------------------------------
+ vec3 base=mix(vec3(.390,.180,.120),vec3(.550,.300,.200),grain*.45+blotch*.55);
+ base=mix(base,vec3(.470,.245,.175),vSide*.16);
+ base*=1.-pores*.09-fine*.05-wrinkle*.06;
+ base=mix(base,base*vec3(1.22,.72,.68),knuckle*.85);
+ base*=1.-knuckle*.10;
+ // fingertips are warmer, exactly where the scan's fingertip band is
+ float tip=exp(-max(1.-vAlong,0.)*9.);
+ base=mix(base,base*vec3(1.16,.86,.88),tip*.55);
+ // nails: the scan's own plates, with a bright free edge
  float nailEdge=smoothstep(.55,.72,vNail)*(1.-smoothstep(.82,.95,vNail));
- vec3 nailCol=mix(vec3(.260,.165,.145),vec3(.330,.240,.215),smoothstep(.3,.9,vNail));
- nailCol=mix(nailCol,vec3(.420,.360,.340),nailEdge*.55);
+ vec3 nailCol=mix(vec3(.480,.330,.300),vec3(.640,.520,.470),smoothstep(.3,.9,vNail));
+ nailCol=mix(nailCol,vec3(.780,.720,.700),nailEdge*.55);
  base=mix(base,nailCol,smoothstep(.05,.35,vNail));
 
- float ao=mix(.16,1.,vAO)*(1.-knuckle*.26);
+ float ao=mix(.55,1.,pow(vAO,1.25))*(1.-knuckle*.24);
 
- // ---- lighting ------------------------------------------------------------------
- vec3 scatter=vec3(.62,.13,.06);
- float key=mix(nadj*nadj,pow(max(dot(N,L),0.),.85),.55);
- vec3 col=base*(.045+1.02*key)*mix(.35,1.,ao);
- col+=vec3(.026,.034,.058)*mix(.4,1.,ao);            // cool ambient from the scene
- col+=base*nl2*.13*ao*vec3(.70,.82,1.08);
- col+=base*scatter*back*.36*ao;                      // subsurface warmth at the edge
- // faint veins under the skin of the back of the hand
- float vein=smoothstep(.86,.99,noise(vec2(q.x*.16+fbm(q*.05)*3.2,q.y*.42)));
- col+=base*vec3(.35,.02,.02)*vein*vSide*.35;
- float rough=mix(.52,.17,smoothstep(.1,.6,vNail))-pores*.05+wrinkle*.06;
- float a=rough*rough;
- float F=.028+.972*pow(1.-max(dot(H,V),0.),5.);
- float F2=.028+.972*pow(1.-max(dot(H2,V),0.),5.);
- col+=(ggx(nh,a)*F*nl+ggx(nh2,a*.8)*F2*nl2*.40)*.42;
- col+=base*pow(1.-nz,2.)*vec3(.34,.46,.78)*.38;      // rim from the screen light
- col+=pow(1.-nz,2.5)*vec3(.09,.15,.30)*.30;
+ // ---- shading --------------------------------------------------------------------
+ float rough=mix(.46,.20,smoothstep(.1,.6,vNail))-pores*.05+wrinkle*.05;
+ float alphaR=rough*rough;
+ float nhh=max(dot(H,V),0.);
+ float F=.035+.965*pow(1.-nhh,5.);
+ float k=(rough+1.)*(rough+1.)/8.;
+ float G=(nl/(nl*(1.-k)+k))*(nv/(nv*(1.-k)+k));
+ float spec=ggx(nh,alphaR)*G*F/max(4.*nl*nv,.001);
+ float diffuse=.31+.94*nl;
+ vec3 col=base*diffuse*ao+vec3(spec)*nl*ao*1.15+vec3(.14,.034,.017)*wrap*sss*ao;
+ // veins under the skin of the back of the hand
+ float vein=smoothstep(.88,.99,noise(vec2(q.x*.16+fbm(q*.05)*3.2,q.y*.42)));
+ col+=base*vec3(.26,.02,.02)*vein*vSide*.22;
+ // rim from the screen light, so the fingers keep an edge against the dark
+ col+=vec3(.02,.045,.08)*pow(1.-nz,3.);
 
  // ---- energy bounce: linear, scaled by the energy uniform on the quad -------------
  float near=exp(-length(q-vec2(0.,4.))*.017);
  vec3 glowCol=(base*1.15+vec3(.16,.44,1.0))*near*.75
              +vec3(.18,.48,1.0)*exp(-length(q-vec2(0.,2.))*.05)*.40
-             +vec3(.55,.20,.05)*back*knuckle*.25;
+             +vec3(.55,.20,.05)*wrap*knuckle*.25;
  glowCol*=mix(.50,1.,vAO);
 
- float alpha=1.-smoothstep(236.,252.,vPos.y);        // wrist dissolves into the dark
+ float alpha=1.-smoothstep(226.,246.,vPos.y);        // wrist dissolves into the dark
  gl_FragColor=vec4(max(mode<.5?col:glowCol,0.),alpha);
 }

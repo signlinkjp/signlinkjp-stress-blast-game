@@ -1,6 +1,15 @@
 """No.001-D7 hand: rig the raw Artec scan, pose it and bake the shading attributes.
 
-  python3 tools/prepare_D7_hand.py
+  python3 tools/prepare_D7_hand.py            # D7 relaxed open pose  -> hand_d7_rigged_mesh.json
+  python3 tools/prepare_D7_hand.py --pose d5  # shipped hand          -> hand_d7_mesh.json
+
+The second mode is the one the app ships. It keeps the D5/D6 hand exactly as it was
+(`assets/hand_d2_mesh.json` — the pointing hand the game had before D7, same 25,002
+vertices and 50,000 triangles in the same order) and only brings the D7 skin work:
+the fragment-shader bake, and the nail / along / side / crease masks, which are
+anatomical labels of each scan vertex and therefore carry over by vertex index from
+the rigged mesh. Ambient occlusion is measured again on the pointing pose, because
+that is the one thing that depends on how the fingers sit.
 
 Base: `assets/hand_scan_mesh.json` — the Artec 3D hand scan (CC BY 3.0) decimated to
 50,000 triangles. The scan is an open right hand seen from the back with the wrist at
@@ -39,7 +48,9 @@ from scipy.spatial import cKDTree
 R = Path(__file__).resolve().parents[1]
 A = R / 'assets'
 SRC = A / 'hand_scan_mesh.json'
-DST = A / 'hand_d7_mesh.json'
+DST_RIG = A / 'hand_d7_rigged_mesh.json'   # D7 open-hand rig: the source of the masks
+DST = A / 'hand_d7_mesh.json'              # what tools/build.py packs into the app
+POSE_SRC = A / 'hand_d2_mesh.json'         # D5/D6 hand: the pointing pose the game ships
 
 # Pose in degrees. MCP / PIP / DIP, positive curls toward the palm.
 POSE = {
@@ -55,10 +66,15 @@ ADDUCT = {'index': 0.0, 'middle': -5.0, 'ring': -11.0, 'pinky': -17.0, 'thumb': 
 TARGET_HEIGHT = 250.8   # layout box of the app (see handRect in src/renderer.js)
 
 
-def load():
-    part = json.loads(SRC.read_text())[0]
-    v = np.frombuffer(base64.b64decode(part['v']), '<f4').reshape(-1, 7).astype(np.float64)
+def load_mesh(path, stride):
+    part = json.loads(Path(path).read_text())[0]
+    v = np.frombuffer(base64.b64decode(part['v']), '<f4').reshape(-1, stride).astype(np.float64)
     f = np.frombuffer(base64.b64decode(part['i']), '<u2').reshape(-1, 3).astype(np.int64)
+    return v, f
+
+
+def load():
+    v, f = load_mesh(SRC, 7)
     return v[:, :3].copy(), v[:, 3:6].copy(), f
 
 
@@ -299,9 +315,9 @@ def main():
             crease[sel] = np.maximum(crease[sel], np.exp(-((1 - u - c) / wd) ** 2) * amp * smoothstep(.05, .5, s))
 
     data = np.column_stack([out, nrm, ao, nail, along, side, crease]).astype('<f4')
-    DST.write_text(json.dumps([dict(v=base64.b64encode(data.tobytes()).decode(),
-                                    i=base64.b64encode(f.astype('<u2').tobytes()).decode(),
-                                    count=f.size)], separators=(',', ':')))
+    DST_RIG.write_text(json.dumps([dict(v=base64.b64encode(data.tobytes()).decode(),
+                                        i=base64.b64encode(f.astype('<u2').tobytes()).decode(),
+                                        count=f.size)], separators=(',', ':')))
     meta = {
         'source': 'Artec 3D hand scan (CC BY 3.0), decimated to 50,000 triangles; D7 relaxed pose',
         'triangles': int(len(f)), 'vertices': int(len(out)), 'stride_float': 11,
@@ -312,12 +328,59 @@ def main():
         'nail_vertices': int((nail > .35).sum()),
         'crease_vertices': int((crease > .15).sum()),
     }
-    (A / 'hand_d7_meta.json').write_text(json.dumps(meta, indent=2))
+    (A / 'hand_d7_rigged_meta.json').write_text(json.dumps(meta, indent=2))
     if '--fallback' in sys.argv:
         render_fallback(out, f, nrm, ao, nail)
-    np.save('/workspace/tmp-d7/posed.npy', out)
+    print(json.dumps(meta, indent=2))
+
+
+def pose_d5():
+    """Ship the D5/D6 pointing hand with the D7 skin attributes."""
+    geo, f = load_mesh(POSE_SRC, 7)
+    rig, rig_f = load_mesh(DST_RIG, 11)
+    if not np.array_equal(f, rig_f):
+        raise SystemExit('the pointing mesh and the rigged mesh must share the same faces')
+    p = geo[:, :3].copy()
+    nrm = geo[:, 3:6].copy()
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1)[:, None], 1e-9)
+    tree = cKDTree(p)
+    ao = ambient_occlusion(p, nrm, tree)
+    nail, along = rig[:, 7].copy(), rig[:, 8].copy()
+    # `along` is normalised per digit (0 at the fingertip, 1 at the knuckle) and is a label of
+    # the scan vertex, so it carries over. `side` and `crease` are measured again: in this pose
+    # the whole back of the hand faces the camera, and the crease rings have to sit on that side.
+    dorsal = nrm[p[:, 1] > p[:, 1].max() - 26].mean(0)
+    dorsal /= np.linalg.norm(dorsal) or 1
+    if dorsal[2] < 0:
+        dorsal = -dorsal
+    side = np.clip(nrm @ dorsal, 0, 1) ** 1.15
+    bend = np.clip((side - .05) / .45, 0, 1)
+    crease = np.zeros(len(p))
+    for c, wd, amp in ((.30, .05, .55), (.58, .055, .5), (.82, .06, .4)):
+        crease = np.maximum(crease, np.exp(-((1 - along - c) / wd) ** 2) * amp * bend)
+    data = np.column_stack([p, nrm, ao, nail, along, side, crease]).astype('<f4')
+    DST.write_text(json.dumps([dict(v=base64.b64encode(data.tobytes()).decode(),
+                                    i=base64.b64encode(f.astype('<u2').tobytes()).decode(),
+                                    count=f.size)], separators=(',', ':')))
+    meta = {
+        'source': 'Artec 3D hand scan (CC BY 3.0), decimated to 50,000 triangles; '
+                  'D5/D6 pointing pose kept as-is, D7 skin attributes',
+        'triangles': int(len(f)), 'vertices': int(len(p)), 'stride_float': 11,
+        'attributes': ['position', 'normal', 'ao', 'nail', 'along', 'side', 'crease'],
+        'bounds': [np.round(p.min(0), 2).tolist(), np.round(p.max(0), 2).tolist()],
+        'pose': 'D5/D6 pointing hand (assets/hand_d2_mesh.json), unchanged',
+        'ao_mean': round(float(ao.mean()), 4),
+        'side_mean': round(float(side.mean()), 4),
+        'nail_vertices': int((nail > .35).sum()),
+        'crease_vertices': int((crease > .15).sum()),
+    }
+    (A / 'hand_d7_meta.json').write_text(json.dumps(meta, indent=2))
+    render_fallback(p, f, nrm, ao, nail)
     print(json.dumps(meta, indent=2))
 
 
 if __name__ == '__main__':
-    main()
+    if '--pose' in sys.argv and sys.argv[sys.argv.index('--pose') + 1].lower() in ('d5', 'd6', 'd2'):
+        pose_d5()
+    else:
+        main()

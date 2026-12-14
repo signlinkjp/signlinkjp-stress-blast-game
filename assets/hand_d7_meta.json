@@ -1,5 +1,5 @@
 {
-  "source": "Artec 3D hand scan (CC BY 3.0), decimated to 50,000 triangles; D7 relaxed pose",
+  "source": "Artec 3D hand scan (CC BY 3.0), decimated to 50,000 triangles; D5/D6 pointing pose kept as-is, D7 skin attributes",
   "triangles": 50000,
   "vertices": 25002,
   "stride_float": 11,
@@ -14,51 +14,19 @@
   ],
   "bounds": [
     [
-      -65.4,
-      -11.1,
-      -35.03
+      -32.98,
+      0.0,
+      -104.9
     ],
     [
-      161.66,
-      250.8,
-      33.88
+      162.22,
+      241.8,
+      38.09
     ]
   ],
-  "pose": {
-    "index": [
-      4.0,
-      8.0,
-      5.0
-    ],
-    "middle": [
-      10.0,
-      16.0,
-      8.0
-    ],
-    "ring": [
-      12.0,
-      18.0,
-      9.0
-    ],
-    "pinky": [
-      14.0,
-      18.0,
-      10.0
-    ],
-    "thumb": [
-      8.0,
-      12.0,
-      0.0
-    ]
-  },
-  "adduct": {
-    "index": 0.0,
-    "middle": -5.0,
-    "ring": -11.0,
-    "pinky": -17.0,
-    "thumb": 3.0
-  },
-  "ao_mean": 0.8269,
+  "pose": "D5/D6 pointing hand (assets/hand_d2_mesh.json), unchanged",
+  "ao_mean": 0.7782,
+  "side_mean": 0.2012,
   "nail_vertices": 157,
-  "crease_vertices": 506
+  "crease_vertices": 1328
 }

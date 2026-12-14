@@ -104,8 +104,8 @@ function initSpaceRenderer(){
  let handCache=null;
  // The 50,000-triangle scan is rasterised once per layout into two small HDR textures
  // (base shading + energy bounce) and composited as a textured quad on later frames.
- function handRect(){const h=handGeometry(),s=h.scale*1.115,sg=h.sign;const xs=sg>0?[-70*s,168*s]:[-168*s,70*s];
-  const x0=Math.max(0,Math.floor(h.x+xs[0])-2),x1=Math.min(W,Math.ceil(h.x+xs[1])+2),y0=Math.max(0,Math.floor(h.y-16*s)-2),y1=Math.min(H,Math.ceil(h.y+252*s)+2);
+ function handRect(){const h=handGeometry(),s=h.scale*1.115,sg=h.sign;const xs=sg>0?[-42*s,180*s]:[-180*s,42*s];
+  const x0=Math.max(0,Math.floor(h.x+xs[0])-2),x1=Math.min(W,Math.ceil(h.x+xs[1])+2),y0=Math.max(0,Math.floor(h.y-6*s)-2),y1=Math.min(H,Math.ceil(h.y+270*s)+2);
   return {x0,y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};}
  function handScale(){return Math.max(1,Math.round(dpr*4)/4)*HAND_BAKE_SUPERSAMPLE}
  function releaseHandCache(){if(!handCache)return;for(const t of handCache.targets){g.deleteFramebuffer(t.fb);g.deleteTexture(t.t)}g.deleteRenderbuffer(handCache.depth);handCache=null;}
