@@ -64,8 +64,11 @@ ok('haptics bridge is a message handler only', 'stressBlastHaptic' in html and '
 # ---- performance budget kept -------------------------------------------
 ok('hand bake kept', 'hand-bake' in (R / 'src/hand-bake.js').read_text() or 'CACHE' in html.upper())
 build_py = (R / 'tools/build.py').read_text()
-ok('D5 texture derivatives used', 'planet_atlas_d5.jpg' in build_py and 'sky_d5.jpg' in build_py
-   and (R / 'assets/planet_atlas_d5.jpg').exists() and (R / 'assets/sky_d5.jpg').exists())
+ok('texture derivatives used (D7 sky, D5 atlas)',
+   'planet_atlas_d5.jpg' in build_py and 'sky_d7.jpg' in build_py
+   and (R / 'assets/planet_atlas_d5.jpg').exists() and (R / 'assets/sky_d7.jpg').exists())
+ok('D7 hand asset wired', 'hand_d7_mesh.json' in build_py and (R / 'assets/hand_d7_mesh.json').exists()
+   and 'HAND_STRIDE' in html and 'craftGeometry' in html)
 ok('3-pass composite still reported', 'passes' in html)
 ok('adaptive resolution floor kept', 'qualityFloor' in html)
 ok('index.html size', len(html.encode()) > 9_000_000, f'{len(html.encode())} bytes')

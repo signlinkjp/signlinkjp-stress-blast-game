@@ -29,6 +29,7 @@ python3 test_t_set.py         # the 17-item T-set, screen by screen (canvas mode
 python3 test_D4_gpu.py        # 15 checks, GPU path
 python3 test_D4_layout.py     # 6 checks, layout and native copies
 python3 test_D5_gpu.py        # 19 checks, hand cache / 3 passes / texture budget
+python3 test_D5R1_immersion.py # immersion: hand placement, shot variety, hidden HUD
 python3 test_D4_regression.py # 23 checks, canvas fallback
 python3 test_D5_regression.py # 23 checks, canvas fallback + timers
 python3 test_additions.py     # native bridge, baked assets, Earth texture
@@ -78,5 +79,11 @@ System Scope, CC BY 4.0), hand scan (Artec 3D, CC BY 3.0), sci-fi sounds (Kenney
 CC0 1.0). `PACKAGE_SHA256.json` is the checksum of the original No.001-D5 delivery
 package and is kept for provenance only.
 
-## D5-R1 immersion update
-Pro selector/badge and play hint intentionally removed; HUD and Earth text hidden for the full shot. Procedural ambient BGM, seven beam hues, randomized targets, smaller right/left edge hand, three rockets/two satellites. Rebuild HTML via tools/build.py before distribution. See D5-R1-HANDOFF.md.
+## D7 update (hand quality, deep space, planet shatter, 3D craft)
+The hand was rigged again from the raw Artec scan and is now shaded per fragment at bake
+time (nails, knuckles, pores, SSS, soft silhouette); the backdrop is a generated nebula in
+three parallax layers; broken planets show cooled basalt with molten seams and cinematic
+shockwave rings; rockets and satellites are real 3D meshes. Nothing about the rules, the
+49 targets, the score, the T-set or the icon changed, and the per-frame budget is the same
+(one hand quad, 3 composite passes, 20 MiB of textures). Rebuild with `tools/build.py`.
+See STATUS.md (No.001-D7) and D7-HANDOFF.md.

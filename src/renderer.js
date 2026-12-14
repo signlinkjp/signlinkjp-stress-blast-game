@@ -14,10 +14,21 @@ function initSpaceRenderer(){
  float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=noise(p)*a;p=p*2.03+13.7;a*=.5;}return s;}
  vec3 linearize(vec3 c){return pow(c,vec3(2.2));}
  vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}`;
+ // D7: aspect-correct three-layer parallax of the nebula backdrop, so the star cloud
+ // keeps its shape and gains depth instead of being stretched to the screen.
  const bg=program(vs,common+`varying vec2 uv;uniform sampler2D sky;uniform float t,fade,skyReady;uniform vec2 res;
- void main(){vec2 p=(uv-.5)*vec2(res.x/res.y,1.);vec2 st=vec2(fract(.5+(uv.x-.5)*.65+t*.0007),clamp(.5+p.y*.87,0.,1.));
- vec3 stars=linearize(texture2D(sky,st).rgb);vec2 offset=vec2(sin(t*.05)*.022,cos(t*.04)*.011);vec3 mist=linearize(texture2D(sky,vec2(fract(st.x*.84+.08+offset.x),clamp(st.y*.91+.045+offset.y,0.,1.))).rgb);float filament=smoothstep(.022,.30,max(stars.r,max(stars.g,stars.b)));stars=stars*(1.05+filament*.20)+mist*.27;stars*=vec3(.96,1.035,1.10);
- gl_FragColor=vec4(vec3(.003,.005,.013)+stars*2.80*fade*skyReady,1.);}`);
+ vec3 skyAt(vec2 q){vec2 s=vec2(clamp(q.x,.002,.998),clamp(q.y,.002,.998));return linearize(texture2D(sky,s).rgb);}
+ void main(){vec2 p=(uv-.5)*vec2(res.x/res.y,1.);
+ float aspect=res.x/res.y;
+ vec2 far=vec2(.10+p.x*.78+t*.0004,.50+p.y*.96);
+ vec2 mid=vec2(.46+p.x*.60+t*.0009+sin(t*.021)*.012,.46+p.y*.78);
+ vec2 near=vec2(.82+p.x*.34+t*.0017+sin(t*.013)*.02,.40+p.y*.56);
+ vec3 a=skyAt(far);vec3 b=skyAt(mid);vec3 c=skyAt(near);
+ float fil=smoothstep(.05,.42,max(a.r,max(a.g,a.b)));
+ vec3 col=a*(.85+fil*.45)+b*.42+c*.30;
+ col+=c*c*.55*fade;
+ col*=vec3(.97,1.03,1.11);
+ gl_FragColor=vec4(vec3(.003,.005,.013)+col*2.05*fade*skyReady,1.);}`);
  const planetVS=`attribute vec3 aPos,aNormal,aSector;attribute float aKind;
  varying vec3 N,local;varying float kind;uniform vec2 center,res;uniform float radius,depth,worldRadius,breakup,seed;
  vec3 spin(vec3 p,vec3 ax,float a){return p*cos(a)+cross(ax,p)*sin(a)+ax*dot(ax,p)*(1.-cos(a));}
@@ -29,7 +40,26 @@ function initSpaceRenderer(){
  const planetFS=common+`varying vec3 N,local;varying float kind;uniform sampler2D atlas,clouds,night;uniform float slot,t,heat,seed,earth,ready,breakup;uniform vec3 base;uniform float shotLight;uniform vec2 impactDir;
  void main(){vec3 n=normalize(N),v=vec3(0.,0.,1.),l=normalize(vec3(-.65,.47,.68)),h=normalize(v+l);float nl=max(dot(n,l),0.);
  if(kind>1.5){float rr=length(local);float g=.52+.24*sin(rr*170.)+.13*sin(rr*57.);gl_FragColor=vec4(vec3(.56,.38,.22)*g*(.65+nl),.84*(1.-breakup));return;}
- if(kind>.5){float veins=1.-smoothstep(.025,.10,abs(fb(local.xy*15.+local.z*8.+seed)-.5));gl_FragColor=vec4(mix(vec3(.15,.055,.028),vec3(2.9,.50,.07),veins)*max(.18,1.-breakup),1.);return;}
+ if(kind>.5){
+  // D7: solid interior of a broken shell — cooled basalt with a molten seam network
+  // that is hottest at the impact and dims as the fragment flies and cools.
+  vec3 pn=normalize(N);float rim=pow(1.-max(pn.z,0.),2.5);
+  float dist=length(local.xy-impactDir);
+  float core=exp(-dist*1.9);
+  float temp=clamp(heat*(1.05-breakup*.75),0.,1.);
+  float f1=fb(local.xy*7.5+local.z*4.1+seed),f2=fb(local.xy*17.-local.z*6.3+seed*1.7);
+  float crack=1.-smoothstep(.012,.055,abs(f1-.5));
+  float fine=1.-smoothstep(.006,.028,abs(f2-.47));
+  float glow=clamp(crack*.55+fine*.22,0.,.9);
+  vec3 rock=mix(vec3(.030,.024,.022),vec3(.070,.050,.042),f2);
+  rock+=vec3(.030,.012,.008)*f1;
+  vec3 hot=mix(vec3(1.35,.16,.02),vec3(2.4,.62,.10),clamp(glow*.8+rim*.45,0.,1.));
+  vec3 col=mix(rock,rock*1.9+.015,pn.z*.45);
+  col+=hot*glow*temp*(.45+.75*(1.-dist*.5));
+  col+=hot*rim*temp*.45;
+  col+=vec3(.85,.22,.03)*temp*core*.55;
+  col*=mix(.28,1.,clamp(1.-breakup*.45,0.,1.));
+  gl_FragColor=vec4(col,1.);return;}
  vec3 p=normalize(local);vec2 st=vec2(fract(atan(p.x,p.z)/6.283185+.5+t*.004+seed*.017),.5-asin(clamp(p.y,-1.,1.))/3.141593);
  vec2 tile=vec2(mod(slot,4.),floor(slot/4.));vec2 at=(tile+mix(vec2(.002),vec2(.998),st))/vec2(4.,2.);
  vec3 albedo=mix(base*.45,linearize(texture2D(atlas,at).rgb),ready);
@@ -54,49 +84,116 @@ function initSpaceRenderer(){
  // D1: scan, hand articulation, beam and shock rings share the planetary depth attachment.
  // D5: the scanned hand keeps all 50,000 triangles, but its lighting is precomputed per vertex
  // by a CPU port of the D4 fragment shader (hand-bake.js). The fragment stage is a pass-through.
- const handVS=`attribute vec3 pos,col,glow;varying vec3 vCol,vGlow;
+ // D7: the scan keeps its 50,000 triangles; the vertex record also carries the masks
+ // measured offline (ao / nail / along / side / crease) so the skin shader below can
+ // draw nails, knuckles and pores exactly where the scan has them.
+ const HAND_STRIDE=11;
+ // Baked at twice the layout resolution once per layout: the quad samples it back at
+ // 1x, which anti-aliases the silhouette and keeps pores sharp.
+ const HAND_BAKE_SUPERSAMPLE=1.7;
+ const handVS=`attribute vec3 pos,nor;attribute float aAO,aNail,aAlong,aSide,aCrease;
+ varying vec3 vPos,vNor;varying float vAO,vNail,vAlong,vSide,vCrease;
  uniform vec2 origin,res;uniform float scale,sign,pose,recoil;
  void main(){vec3 p=pos;float a=recoil*.020+pose*.009*smoothstep(12.,150.,p.y);vec2 q=p.xy;p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*q;
- vCol=col;vGlow=glow;float z=clamp(.85-p.z*.0025,.32,1.5);vec2 pixel=origin+vec2(p.x*sign,p.y)*scale*.85/z;vec2 ndc=pixel/res*vec2(2.,-2.)+vec2(-1.,1.);gl_Position=vec4(ndc*z,((z-.25)/14.*2.-1.)*z,z);}`;
- const handFS=`precision highp float;varying vec3 vCol,vGlow;uniform float energy,mode;void main(){gl_FragColor=mode<.5?vec4(vCol,1.):vec4(vGlow,1.);}`;
- const handP=program(handVS,handFS);
+ vPos=p;vNor=nor;vAO=aAO;vNail=aNail;vAlong=aAlong;vSide=aSide;vCrease=aCrease;
+ float z=clamp(.85-p.z*.0025,.32,1.5);vec2 pixel=origin+vec2(p.x*sign,p.y)*scale*.85/z;vec2 ndc=pixel/res*vec2(2.,-2.)+vec2(-1.,1.);gl_Position=vec4(ndc*z,((z-.25)/14.*2.-1.)*z,z);}`;
+ const handFrag=`/* HAND_SHADER_C */`;
+ const handP=program(handVS,handFrag);
  const decode=b64=>Uint8Array.from(atob(b64),x=>x.charCodeAt(0)).buffer;
- const handBuffers=C_ASSETS.handMesh.map(m=>{let v=g.createBuffer(),i=g.createBuffer();const verts=new Float32Array(decode(m.v));g.bindBuffer(g.ARRAY_BUFFER,v);g.bufferData(g.ARRAY_BUFFER,verts,g.STATIC_DRAW);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,i);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(decode(m.i)),g.STATIC_DRAW);const bake={verts,col:g.createBuffer(),glow:g.createBuffer(),sign:0};return {v,i,count:m.count,bake}});
- let handBaked=null,handBakedSign=0,handCache=null;
+ const handBuffers=C_ASSETS.handMesh.map(m=>{let v=g.createBuffer(),i=g.createBuffer();const verts=new Float32Array(decode(m.v));g.bindBuffer(g.ARRAY_BUFFER,v);g.bufferData(g.ARRAY_BUFFER,verts,g.STATIC_DRAW);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,i);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(decode(m.i)),g.STATIC_DRAW);return {v,i,count:m.count}});
+ let handCache=null;
  // The 50,000-triangle scan is rasterised once per layout into two small HDR textures
  // (base shading + energy bounce) and composited as a textured quad on later frames.
- function handRect(){const h=handGeometry(),s=h.scale*1.115,sg=h.sign;const xs=sg>0?[-68*s,146*s]:[-146*s,68*s];
-  const x0=Math.max(0,Math.floor(h.x+xs[0])-2),x1=Math.min(W,Math.ceil(h.x+xs[1])+2),y0=Math.max(0,Math.floor(h.y-14.7*s)-2),y1=Math.min(H,Math.ceil(h.y+250.8*s)+2);
+ function handRect(){const h=handGeometry(),s=h.scale*1.115,sg=h.sign;const xs=sg>0?[-70*s,168*s]:[-168*s,70*s];
+  const x0=Math.max(0,Math.floor(h.x+xs[0])-2),x1=Math.min(W,Math.ceil(h.x+xs[1])+2),y0=Math.max(0,Math.floor(h.y-16*s)-2),y1=Math.min(H,Math.ceil(h.y+252*s)+2);
   return {x0,y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};}
- function handScale(){return Math.max(1,Math.round(dpr*4)/4)}
+ function handScale(){return Math.max(1,Math.round(dpr*4)/4)*HAND_BAKE_SUPERSAMPLE}
  function releaseHandCache(){if(!handCache)return;for(const t of handCache.targets){g.deleteFramebuffer(t.fb);g.deleteTexture(t.t)}g.deleteRenderbuffer(handCache.depth);handCache=null;}
  function ensureHand(){const bd=handScale();if(handCache&&handCache.key===W+'x'+H+':'+bd+':'+settings.hand)return;releaseHandCache();
-  ensureHandBake(settings.hand==='right'?1:-1);
   const rect=handRect(),h=handGeometry(),tw=Math.max(1,Math.round(rect.w*bd)),th=Math.max(1,Math.round(rect.h*bd));
   const depth=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,depth);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT16,tw,th);
   const targets=[];for(let i=0;i<2;i++){const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,tw,th,0,g.RGBA,targetType,null);const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,depth);if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)throw Error('Hand cache framebuffer incomplete');targets.push({t,fb});}
-  handCache={key:W+'x'+H+':'+bd+':'+settings.hand,rect,targets,depth};
+  handCache={key:W+'x'+H+':'+bd+':'+settings.hand,rect,targets,depth,scale:bd};
   gpuInfo.handBakeBytes=tw*th*(gpuInfo.hdr?8:4)*2;
   for(let i=0;i<2;i++){g.bindFramebuffer(g.FRAMEBUFFER,targets[i].fb);g.viewport(0,0,tw,th);g.clearColor(0,0,0,0);g.enable(g.DEPTH_TEST);g.depthMask(true);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
-   g.useProgram(handP);v2(handP,'origin',(h.x-rect.x0)*bd,(h.y-rect.y0)*bd);v2(handP,'res',tw,th);f(handP,'scale',h.scale*bd);f(handP,'sign',h.sign);f(handP,'pose',.90);f(handP,'recoil',0);f(handP,'mode',i);
-   const pa=attr(handP,'pos'),ca=attr(handP,'col'),ga=attr(handP,'glow');
-   for(const m of handBuffers){g.bindBuffer(g.ARRAY_BUFFER,m.v);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.i);g.enableVertexAttribArray(pa);g.vertexAttribPointer(pa,3,g.FLOAT,false,28,0);g.bindBuffer(g.ARRAY_BUFFER,m.bake.col);g.enableVertexAttribArray(ca);g.vertexAttribPointer(ca,3,g.FLOAT,false,12,0);g.bindBuffer(g.ARRAY_BUFFER,m.bake.glow);g.enableVertexAttribArray(ga);g.vertexAttribPointer(ga,3,g.FLOAT,false,12,0);g.drawElements(g.TRIANGLES,m.count,g.UNSIGNED_SHORT,0);gpuInfo.drawCalls++;gpuInfo.handBakeTriangles+=m.count/3;}
-   g.disableVertexAttribArray(pa);g.disableVertexAttribArray(ca);g.disableVertexAttribArray(ga);}
+   g.useProgram(handP);v2(handP,'origin',(h.x-rect.x0)*bd,(h.y-rect.y0)*bd);v2(handP,'res',tw,th);f(handP,'scale',h.scale*bd);f(handP,'sign',h.sign);f(handP,'pose',.90);f(handP,'recoil',0);f(handP,'mode',i);f(handP,'energy',1);
+   const pa=attr(handP,'pos'),na=attr(handP,'nor'),aa=attr(handP,'aAO'),ni=attr(handP,'aNail'),al=attr(handP,'aAlong'),si=attr(handP,'aSide'),cr=attr(handP,'aCrease');
+   for(const m of handBuffers){g.bindBuffer(g.ARRAY_BUFFER,m.v);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.i);
+    g.enableVertexAttribArray(pa);g.vertexAttribPointer(pa,3,g.FLOAT,false,HAND_STRIDE*4,0);
+    g.enableVertexAttribArray(na);g.vertexAttribPointer(na,3,g.FLOAT,false,HAND_STRIDE*4,12);
+    g.enableVertexAttribArray(aa);g.vertexAttribPointer(aa,1,g.FLOAT,false,HAND_STRIDE*4,24);
+    g.enableVertexAttribArray(ni);g.vertexAttribPointer(ni,1,g.FLOAT,false,HAND_STRIDE*4,28);
+    g.enableVertexAttribArray(al);g.vertexAttribPointer(al,1,g.FLOAT,false,HAND_STRIDE*4,32);
+    g.enableVertexAttribArray(si);g.vertexAttribPointer(si,1,g.FLOAT,false,HAND_STRIDE*4,36);
+    g.enableVertexAttribArray(cr);g.vertexAttribPointer(cr,1,g.FLOAT,false,HAND_STRIDE*4,40);
+    g.drawElements(g.TRIANGLES,m.count,g.UNSIGNED_SHORT,0);gpuInfo.drawCalls++;gpuInfo.handBakeTriangles+=m.count/3;}
+   for(const a of [pa,na,aa,ni,al,si,cr])g.disableVertexAttribArray(a);}
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.clearColor(0,0,0,1);gpuInfo.handBakes++;gpuInfo.handBakeMode='cached-bake';}
- function bakeHand(sign){for(const m of handBuffers){if(m.bake.sign===sign&&handBaked)continue;const out=bakeHandVertexColors(m.bake.verts,sign);for(const [b,data] of [[m.bake.col,out.col],[m.bake.glow,out.glow]]){g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,data,g.STATIC_DRAW);m.bake.bytes=data.byteLength;}m.bake.sign=sign}gpuInfo.handBakes++;handBaked=true;gpuInfo.handBakeMode='vertex-color';}
- function ensureHandBake(sign){if(sign!==handBakedSign){handBakedSign=sign;bakeHand(sign)}} const beamP=program(`attribute vec2 beamVertex;varying float axial,edge;uniform vec3 start,end;uniform vec2 res;uniform float width,progress,ring;
+ const beamP=program(`attribute vec2 beamVertex;varying float axial,edge;uniform vec3 start,end;uniform vec2 res;uniform float width,progress,ring;
  void main(){axial=beamVertex.x;edge=beamVertex.y;float a=edge*6.2831853;vec3 axis=normalize(end-start);vec3 u=normalize(cross(axis,vec3(0.,1.,0.)));vec3 v=cross(axis,u);vec3 p=mix(start,end,axial*progress);float w=width*(.15+axial*1.25);if(ring>.5){p=mix(start,end,.87);w=width*(1.4+progress*7.)*(.96+axial*.08);}p+=(u*cos(a)+v*sin(a))*w;float z=max(.28,p.z);vec2 ndc=p.xy/z*2.*min(res.x,res.y)*.69/res;gl_Position=vec4(ndc*z,((z-.25)/14.*2.-1.)*z,z);}`,
  `precision highp float;varying float axial,edge;uniform float time,power,fade,ring;uniform vec3 beamTint;void main(){float spiral=.58+.42*sin(edge*37.699+axial*27.-time*15.);float pulse=.8+.2*sin(axial*35.-time*24.);float electric=pow(max(0.,sin(edge*18.85+axial*47.-time*23.+sin(axial*49.+time*8.)*1.7)),12.);float intensity=fade*(.55+.45*power)*(.48+.52*spiral)*pulse;if(ring>.5)intensity*=.7;vec3 color=mix(beamTint*3.2,vec3(4.7,4.9,5.1),pow(spiral,5.))+beamTint*2.6*electric;gl_FragColor=vec4(color*intensity,intensity*.58);}`);
  const tube=[];for(let j=0;j<20;j++)for(let i=0;i<24;i++){const a=j/20,b=(j+1)/20,c=i/24,d=(i+1)/24;tube.push(a,c,b,c,b,d,a,c,b,d,a,d)}const tubeBuffer=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,tubeBuffer);g.bufferData(g.ARRAY_BUFFER,new Float32Array(tube),g.STATIC_DRAW);
  function worldFromPixel(x,y,z){const f=Math.min(W,H)*.69;return [(x-W*.5)*z/f,(H*.5-y)*z/f,z]}
  const handQuad=program(`attribute vec2 a;varying vec2 vUV;uniform vec2 res,pivot;uniform vec4 rect;uniform float angle,z;
  void main(){vec2 uv=a*.5+.5;vUV=vec2(uv.x,1.-uv.y);vec2 p=rect.xy+uv*rect.zw;vec2 d=p-pivot;float c=cos(angle),s=sin(angle);p=pivot+vec2(c*d.x-s*d.y,s*d.x+c*d.y);vec2 ndc=p/res*vec2(2.,-2.)+vec2(-1.,1.);gl_Position=vec4(ndc*z,((z-.25)/14.*2.-1.)*z,z);}`,`precision highp float;varying vec2 vUV;uniform sampler2D base,glow;uniform float energy;
- void main(){vec4 b=texture2D(base,vUV);if(b.a<.5)discard;gl_FragColor=vec4(b.rgb+texture2D(glow,vUV).rgb*energy,1.);}`);
+ void main(){vec4 b=texture2D(base,vUV);if(b.a<.02)discard;gl_FragColor=vec4((b.rgb+texture2D(glow,vUV).rgb*energy)*b.a,b.a);}`);
  function sceneHand(t,energy){const h=handGeometry();if(!handCache)return;const c=handCache,ang=(phase==='fire'?Math.exp(-(performance.now()-fireAt)/220):0)*.020+(settings.reduced?.90:.90+energy*.07+Math.sin(t*2)*.012)*.009;
   g.useProgram(handQuad);g.bindBuffer(g.ARRAY_BUFFER,buffer);const qa=attr(handQuad,'a');g.enableVertexAttribArray(qa);g.vertexAttribPointer(qa,2,g.FLOAT,false,0,0);
   v2(handQuad,'res',W,H);g.uniform4f(loc(handQuad,'rect'),c.rect.x0,c.rect.y0,c.rect.w,c.rect.h);v2(handQuad,'pivot',h.x,h.y);f(handQuad,'angle',ang);f(handQuad,'z',.85);f(handQuad,'energy',energy);
   g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,c.targets[0].t);g.uniform1i(loc(handQuad,'base'),0);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,c.targets[1].t);g.uniform1i(loc(handQuad,'glow'),1);
-  g.drawArrays(g.TRIANGLES,0,6);gpuInfo.drawCalls++;gpuInfo.handQuadDraws++;gpuInfo.handTriangles+=50000;g.disableVertexAttribArray(qa);}
+  // premultiplied blend so the 2x supersampled bake gives a soft silhouette
+  g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.drawArrays(g.TRIANGLES,0,6);g.disable(g.BLEND);gpuInfo.drawCalls++;gpuInfo.handQuadDraws++;gpuInfo.handTriangles+=50000;g.disableVertexAttribArray(qa);}
+ // D7: perspective 3D spacecraft. Two small meshes, one draw each, lit by the same
+ // key light as the planets; the engine throws a soft blue glow when the beam fires.
+ const craftVS=`attribute vec3 pos,nor;attribute float mat;
+ varying vec3 vNor,vPos;varying float vMat;
+ uniform vec2 res,at;uniform float scale,depth,angle,roll;
+ void main(){float c=cos(angle),s=sin(angle);
+  vec3 q=vec3(pos.x*c+pos.z*s,pos.y,-pos.x*s+pos.z*c);
+  vec3 m=vec3(nor.x*c+nor.z*s,nor.y,-nor.x*s+nor.z*c);
+  float c2=cos(roll),s2=sin(roll);
+  vec3 p=vec3(q.x*c2-q.y*s2,q.x*s2+q.y*c2,q.z);
+  vec3 n=vec3(m.x*c2-m.y*s2,m.x*s2+m.y*c2,m.z);
+  vNor=n;vPos=p;vMat=mat;
+  float z=max(.25,depth+p.z*scale*.018);
+  vec2 px=at+p.xy*scale;
+  vec2 ndc=px/res*vec2(2.,-2.)+vec2(-1.,1.);
+  gl_Position=vec4(ndc*z,((z-.25)/14.*2.-1.)*z,z);}`;
+ const craftFS=`precision highp float;varying vec3 vNor,vPos;varying float vMat;
+ uniform float heat,t;
+ void main(){vec3 n=normalize(vNor),l=normalize(vec3(-.55,.62,.56));
+  float nl=max(dot(n,l),0.),rim=pow(1.-max(n.z,0.),2.5);
+  vec3 base=vec3(.62,.66,.74);
+  if(vMat>1.5&&vMat<2.5)base=vec3(.07,.14,.42);
+  else if(vMat>2.5&&vMat<3.5)base=vec3(.16,.17,.20);
+  else if(vMat>3.5&&vMat<4.5)base=vec3(.72,.55,.20);
+  else if(vMat>4.5)base=vec3(.78,.79,.82);
+  vec3 col=base*(.10+.95*nl)+vec3(.05,.08,.14)*rim;
+  if(vMat>1.5&&vMat<2.5)col+=vec3(.05,.10,.28)*pow(max(0.,sin(vPos.y*24.+vPos.x*6.)),8.);
+  if(vMat>2.5&&vMat<3.5)col+=vec3(.25,.55,1.0)*heat*1.4;
+  gl_FragColor=vec4(col,1.);}`;
+ const craftP=program(craftVS,craftFS);
+ function craftBuffer(arr){const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,arr,g.STATIC_DRAW);return {b,count:arr.length/7};}
+ const craftMeshes={rocket:craftBuffer(craftGeometry('rocket')),satellite:craftBuffer(craftGeometry('satellite'))};
+ function sceneCrafts(t){if(typeof craftLayout==='undefined')return;const heat=phase==='fire'?Math.max(0,1-(performance.now()-fireAt)/900):0;
+  g.useProgram(craftP);v2(craftP,'res',W,H);f(craftP,'heat',heat);f(craftP,'t',t);
+  const pa=attr(craftP,'pos'),na=attr(craftP,'nor'),ma=attr(craftP,'mat');
+  for(let i=0;i<craftLayout.length;i++){const o=craftLayout[i],fr=fract((settings.reduced?0:t)*o.speed+o.offset);
+   const x=-40+fr*(W+80),y=H*(o.v+Math.sin(fr*6.283+i)*.026);
+   let hidden=false;for(const p of visiblePlanets){if(!p.earth&&Math.hypot(x-p.sx,y-p.sy)<p.sr*1.02){hidden=true;break}}
+   if(hidden)continue;
+   const scale=clamp(58/o.z,3,19)*Math.min(W,H)/390;
+   const mesh=craftMeshes[o.type]||craftMeshes.rocket;
+   g.bindBuffer(g.ARRAY_BUFFER,mesh.b);
+   g.enableVertexAttribArray(pa);g.vertexAttribPointer(pa,3,g.FLOAT,false,28,0);
+   g.enableVertexAttribArray(na);g.vertexAttribPointer(na,3,g.FLOAT,false,28,12);
+   g.enableVertexAttribArray(ma);g.vertexAttribPointer(ma,1,g.FLOAT,false,28,24);
+   v2(craftP,'at',x,y);f(craftP,'scale',scale);f(craftP,'depth',o.z);
+   f(craftP,'angle',o.type==='satellite'?.30+i*.17:.55);
+   f(craftP,'roll',o.type==='satellite'?.55+i*.22:(o.speed>0?-1.52:1.52));
+   g.drawArrays(g.TRIANGLES,0,mesh.count);gpuInfo.drawCalls++;gpuInfo.craftDraws=(gpuInfo.craftDraws||0)+1;
+   g.disableVertexAttribArray(pa);g.disableVertexAttribArray(na);g.disableVertexAttribArray(ma);}
+ }
  function sceneBeam(t,q){const h=handGeometry(),p=clamp(chargeMs/MAX,0,1),target=beamTarget(t),a=worldFromPixel(h.x,h.y,.85),b=worldFromPixel(target.sx,target.sy,target.z);g.useProgram(beamP);g.bindBuffer(g.ARRAY_BUFFER,tubeBuffer);const at=attr(beamP,'beamVertex');g.enableVertexAttribArray(at);g.vertexAttribPointer(at,2,g.FLOAT,false,0,0);g.uniform3fv(loc(beamP,'start'),a);g.uniform3fv(loc(beamP,'end'),b);g.uniform3fv(loc(beamP,'beamTint'),shotTint);v2(beamP,'res',W,H);f(beamP,'time',t);f(beamP,'power',p);f(beamP,'progress',clamp(q*10,.04,1));g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE);g.depthMask(false);f(beamP,'ring',0);for(const [w,gain] of [[.055,1.0],[.14,.85],[.28,.42],[.44,.12]]){f(beamP,'width',w*(.65+p*.7));f(beamP,'fade',gain*(1-smoothstepJS(.55,1,q))*(settings.reduced?.42:1));g.drawArrays(g.TRIANGLES,0,tube.length/2);gpuInfo.drawCalls++;gpuInfo.beamTriangles+=tube.length/6;}f(beamP,'ring',1);f(beamP,'width',.12);f(beamP,'progress',q);f(beamP,'fade',(1-q)*.6*(settings.reduced?.3:1));g.drawArrays(g.TRIANGLES,0,tube.length/2);gpuInfo.drawCalls++;gpuInfo.beamTriangles+=tube.length/6;g.depthMask(true);g.disable(g.BLEND);g.disableVertexAttribArray(at);}
  function smoothstepJS(a,b,x){const v=clamp((x-a)/(b-a),0,1);return v*v*(3-2*v)}
  // D5: the charge-wave/glow work moved out of its own full-resolution pass into the composite pass.
@@ -150,7 +247,7 @@ function initSpaceRenderer(){
  for(const o of items){const age=phase==='fire'&&o.dead&&!o.earth?now-o.at:0;const breakup=age>0?clamp(age/950,.001,1):0;const margin=o.sr*(breakup>0?5:2);if(breakup>=1||o.sx+margin<0||o.sx-margin>W||o.sy+margin<0||o.sy-margin>H)continue;const dx=h.x-o.sx,dy=o.sy-h.y,dl=Math.hypot(dx,dy)||1;o.breakup=settings.reduced?breakup*.55:breakup;o.heat=phase==='fire'&&!o.earth?clamp(1-(o.at-now)/420,0,1):0;o.impactX=dx/dl*.78;o.impactY=dy/dl*.78;const k=lod(o);o.lod=k;groups[k].push(o);if(breakup>0)broken[k].push(o);if(o.ring&&o.sr>9)rings[k].push(o);valid.push(o);}
  if(instPlanet){for(let i=2;i>=0;i--){groups[i].sort((a,b)=>a.z-b.z);broken[i].sort((a,b)=>a.z-b.z);drawInstanced(geometry[i].shell,groups[i],settings.reduced?0:t,light,'shell');drawInstanced(geometry[i].inside,broken[i],settings.reduced?0:t,light,'inside');}g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);for(let i=0;i<3;i++)drawInstanced(geometry[i].rings,rings[i],settings.reduced?0:t,light,'rings');g.disable(g.BLEND);}
  else {f(planet,'shotLight',light);for(const o of valid){const mesh=geometry[o.lod];v2(planet,'center',o.sx,o.sy);f(planet,'radius',o.sr);f(planet,'depth',o.z);f(planet,'worldRadius',o.r);f(planet,'breakup',o.breakup);f(planet,'slot',o.earth?0:o.slot??(o.ring?4:1+Math.floor(o.seed)%7));f(planet,'earth',o.earth?1:0);f(planet,'seed',o.earth?0:o.seed);f(planet,'heat',o.heat);v2(planet,'impactDir',o.impactX,o.impactY);g.uniform3fv(loc(planet,'base'),o.color);meshDraw(mesh.shell);gpuInfo.meshPlanets++;if(o.breakup>0){meshDraw(mesh.inside);gpuInfo.fracturedPlanets++;}if(o.ring&&o.sr>9){g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);meshDraw(mesh.rings);g.disable(g.BLEND);}}}
- endMesh();if(screen==='play'){sceneHand(t,phase==='charge'?clamp((now-chargeAt)/MAX,0,1):phase==='fire'?.7:0);if(phase==='fire')sceneBeam(t,clamp((now-fireAt)/FIRE,.001,1));}g.disable(g.DEPTH_TEST);
+ endMesh();if(screen==='play'&&!(settings.reduced&&qualityScale<.62))sceneCrafts(t);if(screen==='play'){sceneHand(t,phase==='charge'?clamp((now-chargeAt)/MAX,0,1):phase==='fire'?.7:0);if(phase==='fire')sceneBeam(t,clamp((now-fireAt)/FIRE,.001,1));}g.disable(g.DEPTH_TEST);
  g.disable(g.BLEND);const hand=handGeometry(),ox=hand.x/W,oy=1-hand.y/H;const gCharge=phase==='charge'?clamp((now-chargeAt)/MAX,.03,1):0,gFire=phase==='fire'?clamp((now-fireAt)/FIRE,.001,.999):0;const fxPass=(gCharge>0||gFire>0);
  const bH=fxPass?bloomFx:bloom,bP=fxPass?postFx:post;
  bind(b1);use(bH);tex(bH,'source',scene.t,0);v2(bH,'stepUV',1/b1.w,0);f(bH,'extract',1);if(fxPass){v2(bH,'origin',ox,oy);v2(bH,'res',W,H);f(bH,'charge',gCharge);f(bH,'fire',gFire);f(bH,'t',t);f(bH,'reduced',0);}draw();gpuInfo.passes++;

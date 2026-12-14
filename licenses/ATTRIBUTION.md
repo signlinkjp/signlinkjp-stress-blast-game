@@ -27,5 +27,8 @@ Six additional WAV derivatives from the already acquired Kenney CC0 pack; nine r
 ## No.001-D2 derivatives
 `hand_d2_mesh.json`, `hand_d2_fallback.png`, `hand_d2_pose.json`: Artec scan derivative (CC BY 3.0), joint-weighted pose, dorsal view, reoriented and baked. No photographic skin texture or skeleton acquired. `sky_d2.jpg`: existing Solar System Scope galaxy map (CC BY 4.0) blended with a locally generated procedural nebula at 4096×2048; no new external material. Existing originals retained. Regeneration: `python tools/prepare_D2_assets.py`.
 
+## No.001-D7 derivatives
+`hand_d7_mesh.json` (50,000 triangles) and `hand_d7_fallback.png`: the same Artec 3D hand scan (CC BY 3.0) re-rigged with MCP/PIP/DIP chains, posed, mirrored and scaled; per-vertex ambient occlusion, nail, along/side/crease masks are computed here, and the skin shading is procedural (no photographic skin texture, no skeleton acquired). `sky_d7.jpg`: generated entirely by `tools/prepare_D7_sky.py` (procedural value noise, dust lanes, stars) — no new external imagery; the D2 sky was a derivative of the Solar System Scope galaxy map (CC BY 4.0), which is still credited in the app. Spacecraft are built from triangles in `src/craft-mesh.js`. No new downloads.
+
 ## No.001-D3
 See D3-acquisition.md. Solar System Scope sky derivatives, Artec scan material adjustments, three Kenney CC0 runtime conversions; no new external downloads.

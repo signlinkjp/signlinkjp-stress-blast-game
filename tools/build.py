@@ -12,10 +12,10 @@ for name,src in [('impact','lowFrequency_explosion_000.ogg'),('tail','laserLarge
  elif not p.exists():
   raise SystemExit(f'{p} is missing and ffmpeg is not installed: unpack the WAV assets or install ffmpeg')
  audio[name]=base64.b64encode(p.read_bytes()).decode()
-assets=dict(atlas=data('planet_atlas_d5.jpg'),sky=data('sky_d5.jpg'),clouds=data('clouds_d4.jpg'),night=data('night_d4.jpg'),earth=data('earth_real.png','image/png'),handFallback=data('hand_d2_fallback.png','image/png'),handMesh=json.loads((A/'hand_d2_mesh.json').read_text()),audio=audio,
+assets=dict(atlas=data('planet_atlas_d5.jpg'),sky=data('sky_d7.jpg'),clouds=data('clouds_d4.jpg'),night=data('night_d4.jpg'),earth=data('earth_real.png','image/png'),handFallback=data('hand_d7_fallback.png','image/png'),handMesh=json.loads((A/'hand_d7_mesh.json').read_text()),audio=audio,
  icons={'192':data('icon-192.png','image/png'),'180':data('icon-180.png','image/png')})
 s=(R/'src/index.template.html').read_text().replace('/* ASSETS_C */','const C_ASSETS='+json.dumps(assets,separators=(',',':'))+';')
-for marker,name in [('PLANET_MESH_D','planet-mesh.js'),('HAND_BAKE_D','hand-bake.js'),('RENDERER_C','renderer.js'),('HAND_SHADER_C','hand-shader.glsl'),('AUDIO_EXTRA_C','audio-extra.js')]:s=s.replace('/* '+marker+' */',(R/'src'/name).read_text())
+for marker,name in [('PLANET_MESH_D','planet-mesh.js'),('CRAFT_MESH_D','craft-mesh.js'),('HAND_BAKE_D','hand-bake.js'),('RENDERER_C','renderer.js'),('HAND_SHADER_C','hand-shader.glsl'),('AUDIO_EXTRA_C','audio-extra.js')]:s=s.replace('/* '+marker+' */',(R/'src'/name).read_text())
 s=s.replace('/* HAND_SHADER_C */',(R/'src/hand-shader.glsl').read_text())
 s=s.replace('追加音源の出典は同梱ライセンス一覧参照。','Sci-fi Sounds by Kenney — CC0 1.0<br>https://kenney.nl/assets/sci-fi-sounds<br>https://creativecommons.org/publicdomain/zero/1.0/<br>WAV化・長さ調整・立体定位追加。')
 (R/'index.html').write_text(s)
