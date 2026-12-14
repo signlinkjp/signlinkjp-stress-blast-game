@@ -27,6 +27,45 @@ def normal(v):
 def cross(a,b):
     return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 
+def face_normal(points, tri):
+    a,b,c=(points[i] for i in tri)
+    return cross(tuple(b[k]-a[k] for k in range(3)),tuple(c[k]-a[k] for k in range(3)))
+
+def length(v):
+    return math.sqrt(sum(x*x for x in v))
+
+def constrain_faces(old, proposed, faces):
+    """Back off only problematic vertices and neighbours; check packed float32 geometry."""
+    neighbours=[set() for _ in old]
+    for a,b,c in faces:
+        neighbours[a].update((b,c))
+        neighbours[b].update((a,c))
+        neighbours[c].update((a,b))
+    base_normals=[face_normal(old,tri) for tri in faces]
+    deltas=[tuple(b[k]-a[k] for k in range(3)) for a,b in zip(old,proposed)]
+    scales=[1.]*len(old)
+    for iteration in range(13):
+        moved=[struct.unpack('<3f',struct.pack('<3f',*(a[k]+d[k]*s for k in range(3)))) for a,d,s in zip(old,deltas,scales)]
+        bad=set()
+        flips=0
+        min_ratio,max_ratio=math.inf,0.
+        for tri,a in zip(faces,base_normals):
+            b=face_normal(moved,tri)
+            l=length(a)
+            if l<=1e-10: continue
+            ratio=length(b)/l
+            dot=sum(x*y for x,y in zip(a,b))
+            min_ratio=min(min_ratio,ratio)
+            max_ratio=max(max_ratio,ratio)
+            if dot<=0: flips+=1
+            if dot<=0 or ratio<.4 or ratio>3.: bad.update(tri)
+        if not bad:
+            return moved,dict(face_flips=flips,min_area_ratio=round(min_ratio,6),max_area_ratio=round(max_ratio,6),constraint_passes=iteration,locally_damped=sum(s<1. and math.dist(a,b)>1e-7 for s,a,b in zip(scales,old,moved)))
+        adjacent=set().union(*(neighbours[i] for i in bad))-bad
+        for i in adjacent: scales[i]*=.8
+        for i in bad: scales[i]*=.5
+    raise ValueError('D7.1 digit correction failed triangle safety bounds')
+
 def refine_assets(path):
     original=json.loads(Path(path).read_text())
     if len(original)!=1: raise ValueError('Unexpected D7 mesh parts')
@@ -36,7 +75,7 @@ def refine_assets(path):
     if len(v)!=25002 or len(f)!=50000 or m['count']!=150000:
         raise ValueError('Unexpected D7 pointing mesh topology')
     old=[tuple(a[:3]) for a in v]
-    moved=[refine_point(*p) for p in old]
+    moved,face_report=constrain_faces(old,[refine_point(*p) for p in old],f)
     changed=[math.dist(a,b)>1e-7 for a,b in zip(old,moved)]
     assert all(not c for c,p in zip(changed,old) if p[1]<=15 or p[1]>=190)
     accum=[[0.,0.,0.] for _ in v]
@@ -64,5 +103,5 @@ def refine_assets(path):
         draw.polygon([((a[0]+115)*2,(a[1]+30)*2) for a in pts],fill=tuple(rgb)+(255,))
     buf=io.BytesIO();img.save(buf,format='PNG')
     packed=b''.join(struct.pack('<11f',*a) for a in v)
-    report={'vertices':len(v),'triangles':len(f),'adjusted_vertices':sum(changed),'max_displacement':round(max(math.dist(a,b) for a,b in zip(old,moved)),5),'tip_wrist_unchanged':True}
+    report={'vertices':len(v),'triangles':len(f),'adjusted_vertices':sum(changed),'max_displacement':round(max(math.dist(a,b) for a,b in zip(old,moved)),5),'tip_wrist_unchanged':True,**face_report}
     return [dict(m,v=base64.b64encode(packed).decode())],buf.getvalue(),report
