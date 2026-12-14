@@ -1,7 +1,9 @@
 {
-  "checks_passed": 29,
+  "checks_passed": 32,
   "checks": [
     "1 opening screen with title and start entry",
+    "18 opening fires a beam with a target and a queued sound",
+    "18 star count reaches the ones digit and differs per shot",
     "2 home screen with START and the three buttons",
     "16 home route from the play HUD",
     "3 settings screen with every control",
@@ -26,6 +28,7 @@
     "6 start button starts the game",
     "7 BGM runs while playing",
     "9 sound volume reaches the mix",
+    "18 result screen shows the counted number to the ones digit",
     "16 home and again routes on the result screen",
     "16 home route from the result screen",
     "settings persist (language)",

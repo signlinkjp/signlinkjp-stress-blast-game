@@ -30,11 +30,11 @@
     "renderer": "canvas",
     "handRenderer": "baked-mesh",
     "frames": 120,
-    "meanFps": 24.622455679579783,
-    "p95Ms": 255,
-    "p99Ms": 536,
+    "meanFps": 27.9355619703883,
+    "p95Ms": 254,
+    "p99Ms": 521,
     "medianMs": 16.69999999999891,
-    "particles": 0,
+    "particles": 485,
     "planetCount": 50,
     "gpu": {
       "instancedFractures": 0,
@@ -54,7 +54,7 @@
       "beamTriangles": 0,
       "sharedDepth": true,
       "errors": [],
-      "qualityScale": 0.55,
+      "qualityScale": 0.67,
       "passes": 0,
       "handBakeMode": "none",
       "handBakeBytes": 0,
@@ -64,7 +64,7 @@
     },
     "audio": {
       "hrtf": true,
-      "sampleReady": 12,
+      "sampleReady": 19,
       "decodeErrors": 0
     },
     "earthProtected": 1,

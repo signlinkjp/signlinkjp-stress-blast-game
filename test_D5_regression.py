@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.set_content((R / 'index.html').read_text()); page.wait_for_timeout(500)
     if page.locator('#enter').is_visible(): page.click('#enter')
-    page.click('#start'); page.wait_for_function('audioDiagnostics.sampleReady===12'); page.wait_for_function('atlasPixels!==null'); page.wait_for_timeout(300)
+    page.click('#start'); page.wait_for_function('audioDiagnostics.sampleReady===Object.keys(C_ASSETS.audio).length'); page.wait_for_function('atlasPixels!==null'); page.wait_for_timeout(300)
     ok('12 source sounds decode', page.evaluate('audioDiagnostics.decodeErrors===0')); ok('atlas decoded', page.evaluate('atlasPixels.length===2048*1024*4'))
     ok('Mesh sectors and buffers', page.evaluate('''(()=>{for(const [lon,lat] of [[16,8],[32,16]]){const m=createPlanetGeometry(lon,lat);if(m.sectors!==lon*lat/4||m.shell.length!==lon*lat*2*3*10||m.inside.length!==m.sectors*8*3*10||![m.shell,m.inside,m.rings].every(a=>a.every(Number.isFinite)))return false;}return true})()'''))
     ok('count mapping', page.evaluate('SpaceGameMath.countFor(7058.63214)===705863214&&SpaceGameMath.countFor(20001)===2000000000'))
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.wait_for_selector('#result.show', timeout=8000); page.screenshot(path=str(E / 'D5_canvas_result.png'))
     ok('Earth survives', page.evaluate('planets.filter(p=>p.earth&&!p.dead).length===1')); ok('49 destroyed', page.evaluate('planets.filter(p=>!p.earth&&p.dead).length===49'))
     page.clock.install(); page.mouse.down(); page.clock.fast_forward(20000); ok('20-second automatic fire', page.evaluate("phase==='fire'"))
-    page.clock.fast_forward(3000); ok('3-second deadline and 2 billion', page.evaluate("phase==='result'&&shotCount===2000000000")); page.mouse.up()
+    page.clock.fast_forward(3000); ok('3-second deadline and 2 billion', page.evaluate("phase==='result'&&Math.abs(shotCount-2000000000)<12000000&&shotCount%1000!==0")); page.mouse.up()
     for i in range(4):
         page.mouse.down(); page.clock.fast_forward(250); page.mouse.up(); page.clock.fast_forward(3000)
         ok('repeat ' + str(i + 1), page.evaluate("phase==='result'&&planets.length===50&&planets.filter(p=>p.earth&&!p.dead).length===1&&particles.length<=1900"))

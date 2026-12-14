@@ -47,6 +47,16 @@ with sync_playwright() as p:
     ok('1 opening screen with title and start entry',
        page.locator('#opening.active').is_visible() and page.locator('#opening .hero').inner_text() == 'STRESS BLAST!!')
 
+    # 18 the opening fires a real beam from the hand, and keeps its sound for the first gesture
+    #    when the platform has not unlocked audio yet
+    page.wait_for_function('openingShotAt>0&&openingFired===true', timeout=12000)
+    ok('18 opening fires a beam with a target and a queued sound',
+       page.evaluate("typeof openingBeam==='function'&&!!openingTarget&&typeof openingTarget.sx==='number'"
+                     "&&(openingSoundPending===true || (typeof audio==='object'&&audio!==null))"))
+    ok('18 star count reaches the ones digit and differs per shot',
+       page.evaluate("(()=>{const a=SpaceGameMath.starCount(20000),b=SpaceGameMath.starCount(20000);"
+                     "return Number.isInteger(a)&&a%1000!==0&&a!==b&&a>1990000000&&a<2010000000&&SpaceGameMath.starCount(0)===0})()"))
+
     page.click('#enter')
     # 2 home
     ok('2 home screen with START and the three buttons',
@@ -132,6 +142,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     page.mouse.up()
     page.wait_for_selector('#result.show', timeout=9000)
+    shown = page.locator('#count').inner_text().replace(',', '')
+    ok('18 result screen shows the counted number to the ones digit',
+       shown.isdigit() and int(shown) > 0 and int(shown) % 1000 != 0)
     ok('16 home and again routes on the result screen',
        page.locator('#resultActions').is_visible() and page.locator('#again').is_visible()
        and page.locator('#resultHome').is_visible() and page.locator('#resultShare').is_visible())

@@ -15,7 +15,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(**launch_kwargs(gpu=True,webgl=True));page=b.new_page(viewport={'width':390,'height':844});errors=[];console=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:console.append(e.text) if e.type in ['error','warning'] else None)
  page.set_content((R/'index.html').read_text());page.wait_for_timeout(1200)
  if page.locator('#enter').is_visible():page.click('#enter')
- page.click('#start');page.wait_for_function('audioDiagnostics.sampleReady===12');page.wait_for_timeout(1000)
+ page.click('#start');page.wait_for_function('audioDiagnostics.sampleReady===Object.keys(C_ASSETS.audio).length');page.wait_for_timeout(1000)
  print('metrics',page.evaluate('CosmicMetrics()'),flush=True)
  ok('instanced planet draws active',page.evaluate('gpuInfo.instancing&&gpuInfo.instancedDraws>0'));ok('WebGL active',page.evaluate("app.dataset.renderer==='webgl'"));ok('hand in shared depth pass',page.evaluate('gpuInfo.handTriangles===50000&&gpuInfo.sharedDepth'));ok('planet meshes rendered',page.evaluate('gpuInfo.meshPlanets>0'));ok('GPU errors empty',page.evaluate('gpuInfo.errors.length===0'));ok('GL error empty',page.evaluate('gl.getError()===gl.NO_ERROR'));ok('GPU mode does not duplicate fallback atlas',page.evaluate('atlasPixels===null'));ok('GPU texture bytes within D4 68 MiB budget',page.evaluate('gpuInfo.textureBytes<=68*1024*1024'));ok('DPR1 adaptive resolution responds',page.evaluate('(()=>{let before=canvas.width,s=qualityScale;qualityScale=.55;resize();let ok=canvas.width<before;qualityScale=s;resize();return ok})()'))
  renderer=page.evaluate('''()=>{let e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}''')

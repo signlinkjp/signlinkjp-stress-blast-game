@@ -11,7 +11,7 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':390,'height':844});errors=[];logs=[]
  page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:logs.append(m.text) if m.type in ['error','warning'] else None)
  page.set_content((R/'index.html').read_text());page.wait_for_function('gpuInfo.textureCount===4');page.click('#enter');page.click('#start');page.wait_for_timeout(400)
- ok('WebGL scene initialized',page.evaluate("app.dataset.renderer==='webgl'"));ok('Scanned hand renderer initialized',page.evaluate("app.dataset.handRenderer==='webgl-scan'"))
+ ok('WebGL scene initialized',page.evaluate("app.dataset.renderer==='webgl'"));ok('Scanned hand renderer initialized',page.evaluate("app.dataset.handRenderer==='shared-webgl-scan'"))
  ok('All 4 texture sets decoded',page.evaluate('gpuInfo.textureCount===4'));ok('Bloom initialized',page.evaluate('gpuInfo.bloom'))
  ok('50k scan triangles in renderer',page.evaluate('handParts.reduce((n,p)=>n+p.count/3,0)===50000'))
  page.screenshot(path=str(E/'C_idle_right_space.png'))

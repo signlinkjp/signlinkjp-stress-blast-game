@@ -15,6 +15,12 @@ Changes: 800,000 triangles decimated to 50,000; orientation/scale adjustment; pr
 **Sci-Fi Sounds by Kenney**, https://kenney.nl/assets/sci-fi-sounds , author upload https://opengameart.org/content/sci-fi-sounds . **CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/ . Full supplied notice is Kenney-CC0.txt.
 73 OGG files actually extracted. Three runtime WAV derivatives (source names in manifest) are mono 48kHz, length-limited, then routed through HRTF and cinematic reverb. Runtime oscillator/noise layers from B retained. These are cinematic sound effects; not natural vacuum acoustics or cinema-certified mastering.
 
+## Audio — beam pack supplied by the app owner (2026-12-14)
+Seven cues from the owner's own 20-file pack (`stress-blast-sfx-pack-2026-12-14.zip`) are bundled:
+cannon_charge, cannon_fire, cannon_fire2, cannon_blast, laser, beam_gun, thunder. Changes: mono 44.1 kHz,
+96 kbps MP3, length-limited to 1.3-2.6 s with a fade-out. The remaining 14 files are not shipped.
+The owner supplied them for this app; no third-party attribution is recorded with the pack.
+
 ## Inherited B assets and project code
 The B source and its generated hand/nebula/Earth assets are preserved for fallback/history. B README identifies these as project-created, but contains no standalone explicit redistribution license. They have not been falsely relabeled CC0. New code was authored for this requested project. Third-party licenses above remain applicable to their materials and derivatives.
 

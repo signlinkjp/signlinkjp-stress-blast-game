@@ -137,3 +137,33 @@ SwiftShader（ソフトウェアWebGL、4コア）上で1機能ずつ外して�
 - 実機の熱・電力・GPUメモリ・音響遅延・振動同期は未測定。`DEVICE_QA.md` の手順で実機確認が必要。
 - 手のキャッシュは「同じ50,000三角形メッシュを同一サイズで焼いたもの」で、毎フレームの三角形数は2。`gpuInfo.handTriangles` はD4のテスト互換のため手メッシュの三角形数（50,000）を返し、実際の再ベイク回数は `gpuInfo.handBakes`、ベイク時の三角形数は `gpuInfo.handBakeTriangles`、合成回数は `gpuInfo.handQuadDraws` で確認できる。
 - ブルームはD4と同じ2パス（1/4解像度）を維持。1パス9タップにすると−4msだったが、見た目の差を許容できないため採用しなかった。
+
+---
+
+# No.001-D7 fix（2026-12-14 深夜）: 手をD6のポーズへ戻す / スコアの実数化 / オープニング発射
+
+ユーザー指摘「手のサイズが大きくなって、形変わってます。さっきの手の形とサイズ感と位置で、クオリティだけ上げてください」への対応。
+
+## 手：D6（Build 102）の形・サイズ・位置をそのまま維持
+- メッシュは D5/D6 と同じ `assets/hand_d2_mesh.json`（人差し指で指差すポーズ、25,002頂点/50,000三角形）を**無変更**で使用（`prepare_D7_hand.py --pose d5`）。
+- レイアウトは `handGeometry()`（D6の `scale .00143 / x=W*.5+W*.155`）も無変更。描画矩形だけ投影範囲に合わせて拡張（右端の見切れ防止）。
+- 質感は D5/D6 のライティングモデル（GGX＋ラップドディフューズ＋SSS＋リム）をフラグメント単位に移植し、D7の肌要素（実測AO・関節/指のシワ・爪・血管・毛穴・法線のゆらぎ）と1.7倍スーパーサンプル焼き込みを重ねた。
+- 検証（DPR2・780×1688、同一シード）: D6ビルドとの手シルエット bbox が完全一致（x 475–688 / y 1438–1687）、重心 594.8,1597.3 ↔ 594.7,1597.3、**IoU 0.9912**（差はAAの縁のみ）。比較画像 `evidence/D7fix_hand_vs_D6.png`。
+
+## スコア：「個の星を破壊」を1の位まで実数化
+- `SpaceGameMath.starCount(ms)` を追加。`countFor(ms)`（=ms×100,000、テスト互換のため不変）に ±0.34% のランダムを掛け、毎回 1 の位まで揺らぐ（例: 375,750,000 → 504,281,888）。
+
+## オープニング：ビーム発射＋実SE
+- オープニング画面で約5秒ごとに、指先から対象天体へビームが発射され、着弾のフラッシュと衝撃波リングが出る（`openingVolley`）。
+- 音は iOS の自動再生制限を考慮し、再生可能ならそのまま発射音が鳴り、まだ解除されていなければ**最初のタップで保留分を再生**する（`openingSoundPending`）。
+- 起動時に `audioInit(false)` を試行し、許可されている環境では最初から鳴らす。
+
+## 実効果音（ユーザー提供20本から7本を厳選して同梱）
+- cannon_charge ← ビーム砲チャージ／cannon_fire ← ビーム砲1／cannon_fire2 ← ビーム砲2／cannon_blast ← ビーム砲3／laser ← レーザー／beam_gun ← ビームガン／thunder ← 雷魔法1
+- mono 44.1kHz / 96kbps / 1.3–2.6秒にトリム＋フェードで計 約164KB（base64込みでも index.html +190KB 程度）。残り13本は非同梱（`downloads/stress-blast-sfx-pack-2026-12-14.zip`）。
+- 割当: チャージ＝cannon_charge、発射・オープニング＝cannon_fire / cannon_fire2（交互）、破壊＝cannon_blast、ビーム芯＝laser、余韻＝beam_gun、電撃＝thunder。
+
+## テスト
+- `tools/ci_check.py` 77項目 PASS／`test_t_set.py` 32項目 PASS（新規3項目: オープニング発射・スコアの1の位・結果画面の実数）
+- `test_B.py` PASS／`test_D5R1_immersion.py` PASS／`test_D5_regression.py`・`test_D4_regression.py` PASS
+- 古い `test_C.py` / `test_D*.py` / `test_D2_regression.py` は D7 で廃止した内部API（`handRender`、`sampleReady===9`、`atlasPixels`）を参照しており、**本変更前の 678bab7 でも同じ箇所で失敗**する（歴史的ステージテスト）。

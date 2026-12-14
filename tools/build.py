@@ -12,6 +12,13 @@ for name,src in [('impact','lowFrequency_explosion_000.ogg'),('tail','laserLarge
  elif not p.exists():
   raise SystemExit(f'{p} is missing and ffmpeg is not installed: unpack the WAV assets or install ffmpeg')
  audio[name]=base64.b64encode(p.read_bytes()).decode()
+# The beam SFX pack the user supplied (2026-12-14): a curated, mono 44.1 kHz subset, already
+# encoded, so it is embedded as-is. The rest of the 20 files stays in the workspace.
+for name in ['cannon_charge','cannon_fire','cannon_fire2','cannon_blast','laser','beam_gun','thunder']:
+ p=A/'audio'/f'{name}.mp3'
+ if not p.exists():
+  raise SystemExit(f'{p} is missing: restore the supplied SFX pack')
+ audio[name]=base64.b64encode(p.read_bytes()).decode()
 assets=dict(atlas=data('planet_atlas_d5.jpg'),sky=data('sky_d7.jpg'),clouds=data('clouds_d4.jpg'),night=data('night_d4.jpg'),earth=data('earth_real.png','image/png'),handFallback=data('hand_d7_fallback.png','image/png'),handMesh=json.loads((A/'hand_d7_mesh.json').read_text()),audio=audio,
  icons={'192':data('icon-192.png','image/png'),'180':data('icon-180.png','image/png')})
 s=(R/'src/index.template.html').read_text().replace('/* ASSETS_C */','const C_ASSETS='+json.dumps(assets,separators=(',',':'))+';')

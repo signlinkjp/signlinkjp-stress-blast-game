@@ -48,7 +48,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(400)
             page.evaluate("if(screen==='opening')show('home')")
             page.click('#start')
-            page.wait_for_function('gpuInfo.textureCount===4&&audioDiagnostics.sampleReady===12', timeout=60000)
+            page.wait_for_function('gpuInfo.textureCount===4&&audioDiagnostics.sampleReady===Object.keys(C_ASSETS.audio).length', timeout=60000)
             page.evaluate('qualityScale=1;resize()')
             page.wait_for_timeout(700)
             meta = page.evaluate("""()=>({renderer:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
