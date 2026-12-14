@@ -1,5 +1,5 @@
 {
-  "checks_passed": 32,
+  "checks_passed": 34,
   "checks": [
     "1 opening screen with title and start entry",
     "18 opening fires a beam with a target and a queued sound",
@@ -28,6 +28,8 @@
     "6 start button starts the game",
     "7 BGM runs while playing",
     "9 sound volume reaches the mix",
+    "D7.1 HUD hidden immediately on press",
+    "D7.1 HUD hidden during fire",
     "18 result screen shows the counted number to the ones digit",
     "16 home and again routes on the result screen",
     "16 home route from the result screen",
